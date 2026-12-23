@@ -84,6 +84,15 @@
   .big-en{color:var(--muted);font-size:1.08rem;margin:0 0 16px}
   .counter{color:var(--muted);font-size:.95rem}
   .mic-btn{font-size:1.1rem;padding:16px 26px}
+  .listen-box{display:flex;flex-direction:column;gap:10px}
+  .listen-head{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem}
+  .pulse-dot{width:16px;height:16px;border-radius:50%;background:var(--terra);flex:0 0 auto;animation:micpulse 1s ease-in-out infinite}
+  @keyframes micpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.55}}
+  .listen-timer{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:650}
+  .hearing{color:var(--muted);font-style:italic;margin:0;min-height:1.5em}
+  .listen-stop{align-self:flex-start;font-size:1.05rem;padding:14px 24px}
+  .retry-tips{margin:8px 0 0;padding-left:20px}
+  @media (prefers-reduced-motion: reduce){.pulse-dot{animation:none}}
   .result{margin-top:16px;border-radius:14px;padding:16px;background:var(--card2);display:none}
   .result.show{display:block}
   .score{font-size:2.4rem;font-weight:800;line-height:1}
@@ -189,7 +198,7 @@
   </div>
 
   <div class="note" id="micNote">
-    <strong>About the microphone:</strong> pronunciation scoring uses your browser&rsquo;s speech recognition. It works best in <strong>Chrome or Edge</strong> and needs microphone permission when you tap a &ldquo;Say it&rdquo; button. The score measures how closely your words land to the target sentence — a solid practice guide, not a phonetics lab. No microphone, or a browser without recognition? Every speaking exercise has a <strong>type-it-instead</strong> box that scores the same way.
+    <strong>About the microphone:</strong> pronunciation scoring uses your browser&rsquo;s speech recognition. It works best in <strong>Chrome or Edge</strong> and needs microphone permission when you tap a &ldquo;Say it&rdquo; button. Tap, wait for the short <strong>get-ready beep</strong>, then speak. The app keeps listening through pauses until you tap <strong>&ldquo;Tap when done&rdquo;</strong>, so you control the end. Heads up: Android Chrome can clip quiet starts and ends of sentences, so hold the phone a little closer, speak a touch slower, and give the first and last words their full voice. If only a fragment gets heard, the app asks for a retry instead of scoring it low. The score measures how closely your words land to the target sentence — a solid practice guide, not a phonetics lab. No microphone, or a browser without recognition? Every speaking exercise has a <strong>type-it-instead</strong> box that scores the same way.
   </div>
 
   <nav class="tabs" role="tablist" aria-label="Practice modes">
@@ -524,11 +533,27 @@ function levenshtein(a,b){
   }
   return prev[n];
 }
+function wordSim(a,b){
+  if(a===b) return 1;
+  var d=levenshtein(a,b), m=Math.max(a.length,b.length);
+  var s=m?1-d/m:0;
+  return s>=0.6?s:0; /* near-miss words earn partial credit; unrelated words earn none */
+}
 function similarity(target,heard){
   var a=normalize(target),b=normalize(heard);
   if(!a&&!b) return 100;
   if(!a||!b) return 0;
-  return Math.round(100*(1-levenshtein(a,b)/Math.max(a.length,b.length)));
+  var charScore=100*(1-levenshtein(a,b)/Math.max(a.length,b.length));
+  /* Word-coverage score: best in-order alignment of heard words to target words.
+     Dropping the first or last word costs only that word, never the whole try. */
+  var t=a.split(" "),h=b.split(" "),m=t.length,n=h.length,i,j;
+  var dp=[];for(i=0;i<=m;i++){dp[i]=[];for(j=0;j<=n;j++)dp[i][j]=0;}
+  for(i=m-1;i>=0;i--)for(j=n-1;j>=0;j--)
+    dp[i][j]=Math.max(dp[i+1][j],dp[i][j+1],wordSim(t[i],h[j])+dp[i+1][j+1]);
+  var matched=dp[0][0];
+  var recall=m?matched/m:0, precision=n?matched/n:0;
+  var wordScore=100*(0.65*recall+0.35*precision);
+  return Math.max(0,Math.min(100,Math.round(Math.max(charScore,wordScore))));
 }
 /* word-by-word: LCS alignment of normalized words */
 function markWords(target,heard){
@@ -634,44 +659,208 @@ if("speechSynthesis" in window){
 
 /* ============ speech: recognition ============ */
 var Recognition=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+var activeListenStop=null; /* stops any in-progress listen when a new one starts */
+
+function readyBeep(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return;
+    var ctx=readyBeep.ctx||(readyBeep.ctx=new AC());
+    if(ctx.state==="suspended") ctx.resume();
+    var o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.value=880;
+    g.gain.setValueAtTime(0.0001,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.18,ctx.currentTime+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.16);
+    o.connect(g);g.connect(ctx.destination);
+    o.start();o.stop(ctx.currentTime+0.18);
+  }catch(e){}
+}
+
 function listen(target,resultEl,btn,onHeard){
+  if(activeListenStop) activeListenStop(true);
   if(!Recognition){
     resultEl.innerHTML='<p class="feedback"><strong>This browser can’t listen.</strong> Speech recognition works best in Chrome or Edge. Use the type-it-instead box — it scores exactly the same way.</p>';
     resultEl.classList.add("show");
     return;
   }
-  var rec=new Recognition();
-  rec.lang=state.dialect;
-  rec.interimResults=false;
-  rec.maxAlternatives=3;
+  var targetText=renderText(target);
+  var targetWords=normalize(targetText).split(" ").filter(Boolean);
   var oldLabel=btn?btn.textContent:"";
-  if(btn){btn.disabled=true;btn.textContent="🎤 Listening… speak now";}
-  resultEl.innerHTML='<p class="feedback">Listening… say it now.</p>';
-  resultEl.classList.add("show");
-  function done(){ if(btn){btn.disabled=false;btn.textContent=oldLabel;} }
-  rec.onresult=function(ev){
-    done();
-    var alts=[];
-    for(var i=0;i<ev.results[0].length;i++) alts.push(ev.results[0][i].transcript);
-    var best=alts[0],bestScore=-1;
-    alts.forEach(function(a){var s=similarity(target,a);if(s>bestScore){bestScore=s;best=a;}});
-    if(onHeard) onHeard(best);
-    else showScore(resultEl,renderText(target),best);
-  };
-  rec.onerror=function(ev){
-    done();
-    var msg="I couldn’t hear that. Check the microphone permission and try again, a little closer and slower.";
-    if(ev.error==="not-allowed"||ev.error==="service-not-allowed")
-      msg="Microphone permission was blocked. Allow the microphone for this page in your browser settings — or use the type-it-instead box.";
-    else if(ev.error==="no-speech")
-      msg="No speech was heard. Tap the button and start speaking right away.";
-    else if(ev.error==="network")
-      msg="Speech recognition needs a network connection in this browser. The type-it-instead box works offline.";
+  var segments=[];        /* finalized pieces, in order */
+  var interim="";         /* current in-progress piece */
+  var best="",bestScore=-1; /* best full transcript seen at any moment */
+  var finished=false,fatal=false,started=false;
+  var startAt=0,lastSpeechAt=0,restarts=0,timer=null,countIn=null,rec=null;
+  var maxMs=Math.max(18000,Math.min(45000,targetWords.length*2500+12000));
+  var silenceMs=3200;     /* auto-finish only after this much quiet, never on a short pause */
+
+  function consider(cand){
+    cand=String(cand||"").replace(/\s+/g," ").trim();
+    if(!cand) return;
+    var sc=similarity(targetText,cand);
+    if(sc>bestScore||(sc===bestScore&&normalize(cand).length>normalize(best).length)){
+      best=cand;bestScore=sc;
+    }
+  }
+  function snapshot(extra){
+    var parts=segments.slice();
+    if(extra) parts.push(extra);
+    consider(parts.join(" "));
+    /* also try dropping a repeated segment (saying it twice should not hurt) */
+    var dedup=parts.filter(function(x,i){return i===0||normalize(x)!==normalize(parts[i-1]);});
+    if(dedup.length!==parts.length) consider(dedup.join(" "));
+  }
+  function hearingText(){
+    var parts=segments.slice(); if(interim) parts.push(interim);
+    return parts.join(" ").replace(/\s+/g," ").trim();
+  }
+  function renderListening(){
+    var secs=startAt?Math.floor((Date.now()-startAt)/1000):0;
+    var heard=hearingText();
+    resultEl.innerHTML=
+      '<div class="listen-box" role="status" aria-live="polite">'+
+      '<div class="listen-head"><span class="pulse-dot" aria-hidden="true"></span>'+
+      '<span>Listening… speak now</span><span class="listen-timer">'+secs+'s</span></div>'+
+      '<p class="hearing">'+(heard?'Hearing: “'+esc(heard)+'”':'Take your time, pauses are fine. Tap done when you finish.')+'</p>'+
+      '<button type="button" class="warm listen-stop" data-listen-stop>✓ Tap when done</button>'+
+      '</div>';
+    resultEl.classList.add("show");
+    var stopBtn=resultEl.querySelector("[data-listen-stop]");
+    if(stopBtn) stopBtn.addEventListener("click",function(){finish();});
+  }
+  function restoreBtn(){ if(btn){btn.disabled=false;btn.textContent=oldLabel;btn.onclick=null;} }
+  function cleanup(){
+    if(timer){clearInterval(timer);timer=null;}
+    if(countIn){clearTimeout(countIn);countIn=null;}
+    if(activeListenStop===stop) activeListenStop=null;
+    restoreBtn();
+  }
+  function stop(silent){
+    if(finished) return;
+    finished=true;
+    try{ if(rec) rec.abort(); }catch(e){}
+    cleanup();
+    if(silent) return;
+    deliver();
+  }
+  function finish(){ stop(false); }
+  function showRetry(heard){
+    resultEl.innerHTML=
+      '<p class="feedback"><strong>I only caught part of that, so this try isn’t scored.</strong>'+
+      (heard?' I heard: “'+esc(heard)+'”':'')+'</p>'+
+      '<ul class="retry-tips">'+
+      '<li>Hold the phone a little closer.</li>'+
+      '<li>Speak a touch slower, and give the first and last words their full voice. Android Chrome clips quiet starts and ends.</li>'+
+      '<li>Wait for the get-ready beep, pause a beat, then start.</li>'+
+      '<li>Tap “Tap when done” only after you finish the whole sentence.</li></ul>'+
+      '<div class="row" style="margin-top:12px"><button type="button" class="warm" data-listen-retry>🎤 Try again</button></div>';
+    resultEl.classList.add("show");
+    var rb=resultEl.querySelector("[data-listen-retry]");
+    if(rb) rb.addEventListener("click",function(){listen(target,resultEl,btn,onHeard);});
+  }
+  function deliver(){
+    snapshot(interim);
+    var heard=best||hearingText();
+    var heardWords=normalize(heard).split(" ").filter(Boolean);
+    /* Empty, or only a fragment of a longer sentence: friendly retry, no low score. */
+    if(!heardWords.length||(targetWords.length>=4&&heardWords.length<=Math.floor(targetWords.length/3))){
+      showRetry(heard);
+      return;
+    }
+    if(onHeard) onHeard(heard);
+    else showScore(resultEl,targetText,heard);
+  }
+  function showError(msg){
     resultEl.innerHTML='<p class="feedback">'+msg+'</p>';
     resultEl.classList.add("show");
-  };
-  rec.onend=done;
-  try{ rec.start(); }catch(e){ done(); }
+  }
+  function startRec(){
+    rec=new Recognition();
+    rec.lang=state.dialect;
+    rec.continuous=true;      /* keep listening through pauses */
+    rec.interimResults=true;  /* live transcript; best snapshot is kept */
+    rec.maxAlternatives=3;
+    rec.onresult=function(ev){
+      for(var i=ev.resultIndex;i<ev.results.length;i++){
+        var res=ev.results[i],alts=[];
+        for(var k=0;k<res.length;k++) alts.push(res[k].transcript);
+        var pick=alts[0],pickScore=-1;
+        alts.forEach(function(a){
+          var parts=segments.slice();parts.push(a);
+          var sc=similarity(targetText,parts.join(" "));
+          if(sc>pickScore){pickScore=sc;pick=a;}
+          snapshot(a);
+        });
+        if(res.isFinal){
+          if(pick&&normalize(pick)&&(!segments.length||normalize(segments[segments.length-1])!==normalize(pick)))
+            segments.push(pick.trim());
+          interim="";
+        }else{
+          interim=pick?pick.trim():"";
+        }
+        snapshot(interim);
+      }
+      if(hearingText()) lastSpeechAt=Date.now();
+      if(!finished) renderListening();
+    };
+    rec.onerror=function(ev){
+      if(finished) return;
+      if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){
+        fatal=true;finished=true;cleanup();
+        showError("Microphone permission was blocked. Allow the microphone for this page in your browser settings, or use the type-it-instead box.");
+      }else if(ev.error==="network"){
+        fatal=true;finished=true;cleanup();
+        showError("Speech recognition needs a network connection in this browser. The type-it-instead box works offline.");
+      }
+      /* no-speech / aborted / audio-capture: onend decides restart vs retry */
+    };
+    rec.onend=function(){
+      if(finished||fatal) return;
+      /* Android Chrome often ends a session on its own after a pause.
+         Keep what we have and quietly restart until the user taps done. */
+      if(interim&&normalize(interim)&&(!segments.length||normalize(segments[segments.length-1])!==normalize(interim)))
+        segments.push(interim);
+      interim="";snapshot("");
+      var elapsed=Date.now()-startAt;
+      if(elapsed<maxMs&&restarts<20){
+        restarts++;
+        setTimeout(function(){ if(!finished&&!fatal){ try{startRec();}catch(e){finish();} } },250);
+      }else{
+        finish();
+      }
+    };
+    rec.start();
+  }
+
+  /* Get-ready count-in: beep first, then listen, so the quiet first word is not clipped. */
+  if(btn){
+    btn.disabled=false;
+    btn.textContent="⏹ Tap when done";
+    btn.onclick=function(){finish();};
+  }
+  resultEl.innerHTML='<p class="feedback"><strong>Get ready…</strong> wait for the beep, then speak. Pauses are fine. Tap “Tap when done” when you finish.</p>';
+  resultEl.classList.add("show");
+  activeListenStop=stop;
+  countIn=setTimeout(function(){
+    countIn=null;
+    if(finished) return;
+    readyBeep();
+    started=true;startAt=Date.now();lastSpeechAt=Date.now();
+    renderListening();
+    timer=setInterval(function(){
+      if(finished) return;
+      var now=Date.now();
+      if(now-startAt>=maxMs){finish();return;}
+      if(hearingText()&&now-lastSpeechAt>=silenceMs){finish();return;}
+      renderListening();
+    },500);
+    try{ startRec(); }
+    catch(e){
+      finished=true;cleanup();
+      showError("I couldn’t start the microphone. Check the microphone permission and try again, or use the type-it-instead box.");
+    }
+  },700);
 }
 
 /* ============ content: speak & repeat decks ============ */
