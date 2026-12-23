@@ -1,0 +1,1408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Spanish Practice App</title>
+<style>
+  :root{
+    --bg:#f2f6f4; --card:#ffffff; --card2:#eef5f2; --ink:#17312e; --muted:#5b716c;
+    --line:#d8e4df; --teal:#0f766e; --teal-dark:#0b5952; --terra:#c7512f; --terra-soft:#fdeee7;
+    --gold:#b97e14; --gold-soft:#fdf3dc; --good:#177245; --good-soft:#e3f4e8; --bad:#b42318;
+    --shadow:0 10px 28px rgba(23,49,46,.10); --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e1d1b; --card:#17302c; --card2:#1d3a35; --ink:#f2efe6; --muted:#a9beb8;
+      --line:#2c4a44; --teal:#2dd4bf; --teal-dark:#5eead4; --terra:#fb9a76; --terra-soft:#3d2a22;
+      --gold:#f0c35c; --gold-soft:#3a3220; --good:#6ee7a8; --good-soft:#1d3a2a; --bad:#fda29b;
+      --shadow:0 10px 28px rgba(0,0,0,.35); }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px 56px}
+  .tileband{height:10px;background:repeating-linear-gradient(90deg,var(--teal) 0 34px,var(--gold) 34px 68px,var(--terra) 68px 102px,#2f6db3 102px 136px)}
+  header.hero{padding:26px 0 6px}
+  .hero h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(2rem,7vw,3.4rem);
+    line-height:1.05;margin:0 0 8px;font-weight:700}
+  .hero h1 .accent{color:var(--terra)}
+  .hero p{margin:0;color:var(--muted);font-size:1.05rem;max-width:42rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px;margin:16px 0}
+  .card h2{margin:0 0 6px;font-size:1.35rem}
+  .card h3{margin:18px 0 8px;font-size:1.05rem}
+  .sub{color:var(--muted);margin:0 0 14px}
+  label{font-weight:650;display:block;margin:0 0 6px}
+  select,input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);
+    border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;min-height:52px}
+  textarea{min-height:84px;resize:vertical}
+  select:focus,input:focus,textarea:focus{outline:3px solid var(--gold-soft);border-color:var(--gold)}
+  button{font:inherit;font-weight:650;cursor:pointer;border-radius:999px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--ink);padding:12px 18px;min-height:52px;min-width:52px}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){button.primary{color:#06231f}}
+  button.warm{background:var(--terra);border-color:var(--terra);color:#fff}
+  @media (prefers-color-scheme: dark){button.warm{color:#2b1408}}
+  button.ghost{background:transparent}
+  button.small{min-height:44px;padding:8px 14px;font-size:.95rem}
+  button[disabled]{opacity:.55;cursor:wait}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .row > *{flex:0 1 auto}
+  .grow{flex:1 1 200px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .chip{min-height:48px;padding:10px 16px}
+  .chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){.chip[aria-pressed=true]{color:#06231f}}
+  .dialect-grid{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:720px){.dialect-grid{grid-template-columns:1.1fr 1fr}}
+  .note{background:var(--gold-soft);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+  .note strong{color:var(--gold)}
+  .voice-line{color:var(--muted);font-size:.95rem;margin-top:8px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+  @media(min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+  .stat{background:var(--card2);border-radius:14px;padding:14px;text-align:center}
+  .stat b{display:block;font-size:1.7rem;line-height:1.1}
+  .stat span{color:var(--muted);font-size:.9rem}
+  table{width:100%;border-collapse:collapse;font-size:.98rem}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+  td .mine{font-weight:750;color:var(--teal-dark)}
+  td .others{color:var(--muted);font-size:.9rem;display:block}
+  nav.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 4px;padding:10px 0}
+  @media(min-width:720px){nav.tabs{grid-template-columns:repeat(6,1fr)}}
+  nav.tabs button{border-radius:14px;padding:10px 6px;font-size:.98rem;line-height:1.25}
+  nav.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  section.panel{display:none}
+  section.panel.active{display:block}
+  .big-es{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.6rem,6vw,2.4rem);
+    line-height:1.3;margin:14px 0 6px}
+  .big-en{color:var(--muted);font-size:1.08rem;margin:0 0 16px}
+  .counter{color:var(--muted);font-size:.95rem}
+  .mic-btn{font-size:1.1rem;padding:16px 26px}
+  .result{margin-top:16px;border-radius:14px;padding:16px;background:var(--card2);display:none}
+  .result.show{display:block}
+  .score{font-size:2.4rem;font-weight:800;line-height:1}
+  .score.good{color:var(--good)} .score.ok{color:var(--gold)} .score.low{color:var(--terra)}
+  .heard{color:var(--muted);margin:8px 0}
+  .wordmark{font-family:Georgia,serif;font-size:1.35rem;line-height:1.6}
+  .wordmark .hit{color:var(--good);font-weight:700}
+  .wordmark .miss{color:var(--bad);text-decoration:underline dotted 2px;text-underline-offset:4px}
+  .feedback{margin:8px 0 0}
+  .type-fallback{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+  .type-fallback .row input{flex:1 1 220px}
+  .sentence-list{margin:12px 0;padding:0;list-style:none}
+  .sentence-list li{padding:12px 14px;border-radius:12px;border:1px solid var(--line);margin:8px 0;background:var(--card)}
+  .sentence-list li.current{border-color:var(--teal);background:var(--card2);box-shadow:inset 4px 0 0 var(--teal)}
+  .sentence-list li.done{opacity:.75}
+  .sentence-list .es{font-family:Georgia,serif;font-size:1.2rem}
+  .sentence-list .en{color:var(--muted);display:none}
+  .show-en .sentence-list .en{display:block}
+  .dots{display:flex;gap:6px;margin:10px 0}
+  .dots span{width:14px;height:14px;border-radius:50%;background:var(--line)}
+  .dots span.on{background:var(--teal)} .dots span.finished{background:var(--gold)}
+  .flash{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;background:var(--card2);border:1.5px solid var(--line);border-radius:var(--radius);
+    padding:26px 18px;cursor:pointer;width:100%}
+  .flash .word{font-family:Georgia,serif;font-size:clamp(2rem,8vw,3rem);line-height:1.15}
+  .flash .meaning{font-size:1.4rem;font-weight:700}
+  .flash .hint{color:var(--muted);margin-top:12px}
+  .flag{display:inline-block;background:var(--terra-soft);color:var(--terra);font-weight:750;
+    border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:10px}
+  .flag.teal{background:var(--card2);color:var(--teal-dark);border:1px solid var(--line)}
+  .accent-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .accent-bar button{min-height:48px;min-width:48px;padding:8px 0;font-size:1.15rem;border-radius:12px}
+  .phrase-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;background:var(--card)}
+  .phrase-card .es{font-family:Georgia,serif;font-size:1.35rem;margin:0 0 4px}
+  .phrase-card .es.blurred{filter:blur(7px);user-select:none}
+  .phrase-card .en{color:var(--muted);margin:0 0 12px}
+  .empty{border:1.5px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid2{grid-template-columns:1fr 1fr}}
+  .prompt-box{background:var(--card2);border-radius:14px;padding:18px;margin:12px 0}
+  .prompt-box .q{font-size:1.25rem;margin:0}
+  .small-print{color:var(--muted);font-size:.92rem}
+  footer{color:var(--muted);font-size:.92rem;padding:8px 2px 0}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="tileband" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="hero">
+    <h1>Habla. Lee. <span class="accent">Escribe.</span></h1>
+    <p>Free Spanish practice for speaking, reading aloud, vocabulary, tenses, and writing your own sentences — in the Spanish of Mexico, Colombia, the Caribbean, the Río de la Plata, the U.S., or Spain. Not just Castilian.</p>
+  </header>
+
+  <div class="card" aria-label="Dialect and progress">
+    <div class="dialect-grid">
+      <div>
+        <label for="dialectSelect">Which Spanish are you learning?</label>
+        <select id="dialectSelect">
+          <option value="es-MX">Mexican Spanish (es-MX)</option>
+          <option value="es-CO">Colombian Spanish (es-CO)</option>
+          <option value="es-PR">Caribbean Spanish — Puerto Rico (es-PR)</option>
+          <option value="es-AR">Rioplatense — Argentina / Uruguay (es-AR)</option>
+          <option value="es-US">U.S. Spanish (es-US)</option>
+          <option value="es-ES">Spain — Castilian (es-ES)</option>
+        </select>
+        <div class="voice-line" id="voiceLine">Voice: checking your device…</div>
+        <div class="row" style="margin-top:12px" role="group" aria-label="Speaking speed">
+          <span class="counter">Hear it:</span>
+          <button type="button" class="small chip" id="rateSlow" aria-pressed="false">Slow</button>
+          <button type="button" class="small chip" id="rateNormal" aria-pressed="true">Normal speed</button>
+        </div>
+        <div class="note" id="dialectNote"></div>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Same thing, different word</h3>
+        <p class="sub">Your dialect&rsquo;s word is in bold. The others are what you&rsquo;ll hear elsewhere — practice sentences swap automatically.</p>
+        <div id="regionalTable"></div>
+      </div>
+    </div>
+    <div class="stats" aria-label="Your progress on this device">
+      <div class="stat"><b id="statAttempts">0</b><span>speaking &amp; writing tries</span></div>
+      <div class="stat"><b id="statAvg">—</b><span>average closeness</span></div>
+      <div class="stat"><b id="statBest">—</b><span>best score</span></div>
+      <div class="stat"><b id="statPhrases">0</b><span>my phrases saved</span></div>
+    </div>
+    <p class="small-print" style="margin:12px 0 0">Progress and your phrases save on this device only. <button type="button" class="small ghost" id="resetProgress" style="min-height:44px">Reset progress</button></p>
+  </div>
+
+  <div class="note" id="micNote">
+    <strong>About the microphone:</strong> pronunciation scoring uses your browser&rsquo;s speech recognition. It works best in <strong>Chrome or Edge</strong> and needs microphone permission when you tap a &ldquo;Say it&rdquo; button. The score measures how closely your words land to the target sentence — a solid practice guide, not a phonetics lab. No microphone, or a browser without recognition? Every speaking exercise has a <strong>type-it-instead</strong> box that scores the same way.
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Practice modes">
+    <button type="button" role="tab" data-tab="speak" aria-selected="true">🗣️ Speak &amp; Repeat</button>
+    <button type="button" role="tab" data-tab="read" aria-selected="false">📖 Reading Aloud</button>
+    <button type="button" role="tab" data-tab="vocab" aria-selected="false">🃏 Vocabulary</button>
+    <button type="button" role="tab" data-tab="tenses" aria-selected="false">⏳ Tenses</button>
+    <button type="button" role="tab" data-tab="write" aria-selected="false">✍️ Write</button>
+    <button type="button" role="tab" data-tab="mine" aria-selected="false">⭐ My Phrases</button>
+  </nav>
+
+  <!-- SPEAK -->
+  <section class="panel active" id="panel-speak" role="tabpanel">
+    <div class="card">
+      <h2>Speak &amp; repeat</h2>
+      <p class="sub">Hear the sentence, then say it back. You&rsquo;ll get a closeness score and see word by word what landed.</p>
+      <div class="chips" id="themeChips" role="group" aria-label="Sentence themes"></div>
+      <p class="counter" id="speakCounter"></p>
+      <p class="big-es" id="speakEs" lang="es"></p>
+      <p class="big-en" id="speakEn"></p>
+      <div class="row">
+        <button type="button" class="primary" id="speakHear">🔊 Hear it</button>
+        <button type="button" class="warm mic-btn" id="speakMic">🎤 Say it back</button>
+        <button type="button" id="speakPrev">← Previous</button>
+        <button type="button" id="speakNext">Next →</button>
+        <button type="button" class="ghost" id="speakShuffle">Shuffle</button>
+      </div>
+      <div class="result" id="speakResult" aria-live="polite"></div>
+      <div class="type-fallback">
+        <label for="speakType">No microphone? Type what you would say:</label>
+        <div class="row">
+          <input type="text" id="speakType" lang="es" autocomplete="off" placeholder="Escribe la frase aquí…" />
+          <button type="button" id="speakTypeCheck">Check</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- READ -->
+  <section class="panel" id="panel-read" role="tabpanel">
+    <div class="card">
+      <h2>Reading aloud</h2>
+      <p class="sub">Short passages, one sentence at a time. Read each sentence out loud and get scored before moving on.</p>
+      <div class="chips" id="levelChips" role="group" aria-label="Reading level"></div>
+      <div class="chips" id="passageChips" role="group" aria-label="Passage"></div>
+      <h3 id="passageTitle" style="margin-bottom:2px"></h3>
+      <div class="dots" id="readDots" aria-hidden="true"></div>
+      <div id="readListWrap">
+        <ol class="sentence-list" id="readList"></ol>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="readHearSentence">🔊 Hear this sentence</button>
+        <button type="button" id="readHearAll">Hear whole passage</button>
+        <button type="button" class="warm mic-btn" id="readMic">🎤 Read it aloud</button>
+        <button type="button" id="readNext">Next sentence →</button>
+        <button type="button" class="ghost" id="readToggleEn" aria-pressed="false">Show English</button>
+      </div>
+      <div class="result" id="readResult" aria-live="polite"></div>
+      <div class="type-fallback">
+        <label for="readType">No microphone? Type the sentence from memory:</label>
+        <div class="row">
+          <input type="text" id="readType" lang="es" autocomplete="off" placeholder="Escribe la frase aquí…" />
+          <button type="button" id="readTypeCheck">Check</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VOCAB -->
+  <section class="panel" id="panel-vocab" role="tabpanel">
+    <div class="card">
+      <h2>Vocabulary flashcards</h2>
+      <p class="sub">Tap the card to flip it. Cards marked <span class="flag" style="margin:0">Regional</span> change with your dialect — those are the words that give away where someone learned Spanish.</p>
+      <div class="chips" role="group" aria-label="Vocabulary mode">
+        <button type="button" class="chip" id="vocabModeCards" aria-pressed="true">Flashcards</button>
+        <button type="button" class="chip" id="vocabModeQuiz" aria-pressed="false">Quiz: type or say it</button>
+      </div>
+      <p class="counter" id="vocabCounter"></p>
+      <div id="vocabCardWrap"></div>
+      <div id="vocabQuizWrap" style="display:none">
+        <div class="prompt-box">
+          <p class="counter" style="margin:0">How do you say this in Spanish?</p>
+          <p class="q" id="vocabQuizQ"></p>
+          <p class="small-print" id="vocabQuizHint"></p>
+        </div>
+        <label for="vocabQuizInput">Your answer</label>
+        <div class="row">
+          <input type="text" id="vocabQuizInput" class="grow" lang="es" autocomplete="off" placeholder="Escribe la palabra…" />
+          <button type="button" class="warm" id="vocabQuizMic">🎤 Say it</button>
+          <button type="button" class="primary" id="vocabQuizCheck">Check</button>
+        </div>
+        <div class="result" id="vocabQuizResult" aria-live="polite"></div>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button type="button" class="primary" id="vocabHear">🔊 Hear the word</button>
+        <button type="button" id="vocabPrev">← Previous</button>
+        <button type="button" id="vocabNext">Next →</button>
+        <button type="button" class="ghost" id="vocabShuffle">Shuffle deck</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TENSES -->
+  <section class="panel" id="panel-tenses" role="tabpanel">
+    <div class="card">
+      <h2>Tense drills</h2>
+      <p class="sub">Twelve everyday verbs across six tenses. Type the form — or say it — and get an instant check with the pattern behind it.</p>
+      <div class="grid2">
+        <div>
+          <label for="verbSelect">Verb</label>
+          <select id="verbSelect"></select>
+        </div>
+        <div>
+          <label for="tenseSelect">Tense</label>
+          <select id="tenseSelect">
+            <option value="present">Present — I speak, I am speaking</option>
+            <option value="preterite">Preterite — I spoke (done, one time)</option>
+            <option value="imperfect">Imperfect — I used to speak / was speaking</option>
+            <option value="future">Future — I will speak</option>
+            <option value="conditional">Conditional — I would speak</option>
+            <option value="subjunctive">Present subjunctive — that I speak (wishes, hopes)</option>
+          </select>
+        </div>
+      </div>
+      <div class="note" id="tenseDialectNote"></div>
+      <div class="prompt-box">
+        <p class="counter" style="margin:0" id="tenseFrame"></p>
+        <p class="q" id="tenseQuestion"></p>
+      </div>
+      <label for="tenseInput">Your answer (just the verb form)</label>
+      <div class="accent-bar" data-accent-for="tenseInput" aria-label="Accented letters"></div>
+      <div class="row">
+        <input type="text" id="tenseInput" class="grow" lang="es" autocomplete="off" placeholder="Escribe la forma…" />
+        <button type="button" class="warm" id="tenseMic">🎤 Say it</button>
+        <button type="button" class="primary" id="tenseCheck">Check</button>
+        <button type="button" id="tenseNext">New question →</button>
+        <button type="button" class="ghost" id="tenseRandom">Surprise me (any verb, any tense)</button>
+      </div>
+      <div class="result" id="tenseResult" aria-live="polite"></div>
+      <h3 id="tenseTableTitle">Full table</h3>
+      <div id="tenseTable"></div>
+      <p class="small-print" id="tensePattern"></p>
+    </div>
+  </section>
+
+  <!-- WRITE -->
+  <section class="panel" id="panel-write" role="tabpanel">
+    <div class="card">
+      <h2>Write in Spanish</h2>
+      <p class="sub">Scripted prompts with real checking: accents won&rsquo;t fail you, but you&rsquo;ll be told exactly which ones to fix.</p>
+      <div class="chips" id="writeChips" role="group" aria-label="Writing prompt type"></div>
+      <p class="counter" id="writeCounter"></p>
+      <div class="prompt-box">
+        <p class="q" id="writePrompt"></p>
+        <p class="small-print" id="writeHint" style="margin:8px 0 0"></p>
+      </div>
+      <label for="writeInput">Your Spanish</label>
+      <div class="accent-bar" data-accent-for="writeInput" aria-label="Accented letters"></div>
+      <textarea id="writeInput" lang="es" placeholder="Escribe aquí…"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button type="button" class="primary" id="writeCheck">Check my writing</button>
+        <button type="button" id="writeHearModel">🔊 Hear a model answer</button>
+        <button type="button" id="writePrev">← Previous</button>
+        <button type="button" id="writeNext">Next prompt →</button>
+      </div>
+      <div class="result" id="writeResult" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- MY PHRASES -->
+  <section class="panel" id="panel-mine" role="tabpanel">
+    <div class="card">
+      <h2>My phrases</h2>
+      <p class="sub">Sentences <em>you</em> want to learn — for family, work, church, travel, anything. They save on this device and become speaking and writing practice.</p>
+      <label for="myEs">Your sentence in Spanish</label>
+      <div class="accent-bar" data-accent-for="myEs" aria-label="Accented letters"></div>
+      <textarea id="myEs" lang="es" placeholder="Por ejemplo: Quiero practicar español con mi familia todos los días."></textarea>
+      <label for="myEn" style="margin-top:14px">What it means in English (optional)</label>
+      <input type="text" id="myEn" placeholder="I want to practice Spanish with my family every day." />
+      <div class="row" style="margin-top:14px">
+        <button type="button" class="primary" id="myAdd">⭐ Save this phrase</button>
+        <button type="button" id="myHearDraft">🔊 Hear it first</button>
+      </div>
+      <div class="result" id="myFormResult" aria-live="polite"></div>
+      <h3>Starter ideas — tap to add</h3>
+      <div class="chips" id="mySuggestions"></div>
+      <h3>Your saved phrases</h3>
+      <div id="myList"></div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Voices come from your device, so the exact accent you hear depends on which Spanish voices are installed — the dialect selector picks the closest match and swaps the regional words either way. Everything here is free, with no account and nothing sent anywhere except what your browser&rsquo;s own speech recognition does when you use the microphone.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============ storage (device only, with in-memory fallback) ============ */
+var memoryStore = {};
+function storeGet(key, fallback){
+  try{ var v = window.localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e){ return (key in memoryStore) ? memoryStore[key] : fallback; }
+}
+function storeSet(key, value){
+  memoryStore[key] = value;
+  try{ window.localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
+}
+
+/* ============ dialects & regional words ============ */
+var REGIONAL_KEYS = ["car","computer","phone","bus","juice","beans","potato","avocado","ticket"];
+var REGIONAL_LABELS = {car:"car",computer:"computer",phone:"cell phone",bus:"bus",juice:"juice",
+  beans:"beans",potato:"potato",avocado:"avocado",ticket:"ticket"};
+var DIALECTS = {
+  "es-MX":{name:"Mexican Spanish",place:"México",
+    note:"The most widely spoken Spanish in the world and the one most U.S. learners will use. Clear vowels, usted for respect, and everyday words like carro, camión (bus), and jugo.",
+    words:{car:"carro",computer:"computadora",phone:"celular",bus:"camión",juice:"jugo",beans:"frijoles",potato:"papa",avocado:"aguacate",ticket:"boleto"}},
+  "es-CO":{name:"Colombian Spanish",place:"Colombia",
+    note:"Famously clear and careful pronunciation — great for learners. In much of Colombia usted is used even between friends and family, and a computer is un computador.",
+    words:{car:"carro",computer:"computador",phone:"celular",bus:"autobús",juice:"jugo",beans:"frijoles",potato:"papa",avocado:"aguacate",ticket:"tiquete"}},
+  "es-PR":{name:"Caribbean Spanish",place:"Puerto Rico",
+    note:"Fast, musical, and warm. The s at the end of syllables often softens or disappears (los niños can sound like loh niñoh), beans are habichuelas, and a bus is una guagua.",
+    words:{car:"carro",computer:"computadora",phone:"celular",bus:"guagua",juice:"jugo",beans:"habichuelas",potato:"papa",avocado:"aguacate",ticket:"boleto"}},
+  "es-AR":{name:"Rioplatense Spanish",place:"Argentina & Uruguay",
+    note:"The Spanish of Buenos Aires and Montevideo. You is vos (vos hablás, vos tenés), ll and y sound like the sh in “show”, a car is un auto, a bus un colectivo, and avocado is palta.",
+    words:{car:"auto",computer:"computadora",phone:"celular",bus:"colectivo",juice:"jugo",beans:"porotos",potato:"papa",avocado:"palta",ticket:"boleto"}},
+  "es-US":{name:"U.S. Spanish",place:"United States",
+    note:"A blend shaped by Mexican, Puerto Rican, Cuban, Dominican, and Central American communities. Vocabulary follows the local community — frijoles in one neighborhood, habichuelas in another — and English words sometimes slip in for work and tech.",
+    words:{car:"carro",computer:"computadora",phone:"celular",bus:"autobús",juice:"jugo",beans:"frijoles",potato:"papa",avocado:"aguacate",ticket:"boleto"}},
+  "es-ES":{name:"Castilian Spanish",place:"Spain",
+    note:"Spain's Spanish: coche, ordenador, móvil, zumo, patata. The c in cena and z in zapato sound like th in “think”, and vosotros is the everyday plural you — a form Latin America replaced with ustedes.",
+    words:{car:"coche",computer:"ordenador",phone:"móvil",bus:"autobús",juice:"zumo",beans:"judías",potato:"patata",avocado:"aguacate",ticket:"billete"}}
+};
+var state = {
+  dialect: storeGet("sp_dialect","es-MX"),
+  rate: 0.92,
+  progress: storeGet("sp_progress",{attempts:0,total:0,best:0}),
+  phrases: storeGet("sp_phrases",[])
+};
+if(!DIALECTS[state.dialect]) state.dialect = "es-MX";
+function dialect(){ return DIALECTS[state.dialect]; }
+
+/* Swap {car} style placeholders + light voseo for Rioplatense */
+var VOSEO = {puedes:"podés",quieres:"querés",tienes:"tenés",hablas:"hablás",comes:"comés",
+  vives:"vivís",eres:"sos",haces:"hacés",dices:"decís",vienes:"venís",sabes:"sabés"};
+function renderText(text){
+  var out = text.replace(/\{(\w+)\}/g,function(m,k){
+    return dialect().words[k] || m;
+  });
+  if(state.dialect === "es-ES") out = out.replace(/\bcuadras\b/g,"manzanas");
+  if(state.dialect === "es-AR"){
+    out = out.replace(/\b(puedes|quieres|tienes|hablas|comes|vives|eres|haces|dices|vienes|sabes)\b/gi,
+      function(w){
+        var v = VOSEO[w.toLowerCase()];
+        return (w.charAt(0) === w.charAt(0).toUpperCase()) ? v.charAt(0).toUpperCase()+v.slice(1) : v;
+      });
+  }
+  return out;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+/* ============ text matching & scoring ============ */
+function normalize(s){
+  return String(s||"").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[¿¡?!.,;:()"«»“”‘’'-]/g," ")
+    .replace(/\s+/g," ").trim();
+}
+function levenshtein(a,b){
+  var m=a.length,n=b.length,i,j;
+  if(!m) return n; if(!n) return m;
+  var prev=[],cur=[];
+  for(j=0;j<=n;j++) prev[j]=j;
+  for(i=1;i<=m;i++){
+    cur[0]=i;
+    for(j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a.charAt(i-1)===b.charAt(j-1)?0:1));
+    }
+    var t=prev;prev=cur;cur=t;
+  }
+  return prev[n];
+}
+function similarity(target,heard){
+  var a=normalize(target),b=normalize(heard);
+  if(!a&&!b) return 100;
+  if(!a||!b) return 0;
+  return Math.round(100*(1-levenshtein(a,b)/Math.max(a.length,b.length)));
+}
+/* word-by-word: LCS alignment of normalized words */
+function markWords(target,heard){
+  var tWords=target.split(/\s+/).filter(Boolean);
+  var tNorm=tWords.map(normalize);
+  var hNorm=normalize(heard).split(" ").filter(Boolean);
+  var m=tNorm.length,n=hNorm.length,i,j;
+  var dp=[]; for(i=0;i<=m;i++){dp[i]=[];for(j=0;j<=n;j++)dp[i][j]=0;}
+  for(i=m-1;i>=0;i--)for(j=n-1;j>=0;j--)
+    dp[i][j]=(tNorm[i]===hNorm[j])?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  var hit={},a=0,b=0;
+  while(a<m&&b<n){
+    if(tNorm[a]===hNorm[b]){hit[a]=true;a++;b++;}
+    else if(dp[a+1][b]>=dp[a][b+1])a++; else b++;
+  }
+  return tWords.map(function(w,idx){
+    return '<span class="'+(hit[idx]?"hit":"miss")+'">'+esc(w)+'</span>';
+  }).join(" ");
+}
+function scoreMessage(score){
+  if(score>=95) return "¡Excelente! That landed almost perfectly.";
+  if(score>=85) return "¡Muy bien! Very close — polish the dotted words.";
+  if(score>=70) return "Good — clearly understandable. Slow down on the dotted words.";
+  if(score>=50) return "Getting there. Hear it once more, then repeat in smaller pieces.";
+  return "Keep going — listen again and repeat just the first half, then the whole sentence.";
+}
+function recordScore(score){
+  state.progress.attempts++;
+  state.progress.total+=score;
+  if(score>state.progress.best) state.progress.best=score;
+  storeSet("sp_progress",state.progress);
+  renderStats();
+}
+function showScore(el,target,heard,opts){
+  opts=opts||{};
+  var score=similarity(target,heard);
+  var cls=score>=85?"good":(score>=65?"ok":"low");
+  el.innerHTML=
+    '<div class="score '+cls+'">'+score+'% close</div>'+
+    '<p class="heard">You said: “'+esc(heard||"(nothing heard)")+'”</p>'+
+    '<p class="wordmark" lang="es">'+markWords(target,heard)+'</p>'+
+    '<p class="feedback">'+scoreMessage(score)+
+    ' <span class="small-print">Green words landed; dotted words to work on. Accents and punctuation don’t count against you.</span></p>';
+  el.classList.add("show");
+  if(opts.record!==false) recordScore(score);
+  return score;
+}
+
+/* ============ speech: text-to-speech ============ */
+var voices=[];
+function loadVoices(){
+  try{ voices=window.speechSynthesis?window.speechSynthesis.getVoices():[]; }catch(e){ voices=[]; }
+  updateVoiceLine();
+}
+function pickVoice(){
+  var lang=state.dialect.toLowerCase();
+  var exact=voices.filter(function(v){return v.lang&&v.lang.toLowerCase().replace("_","-")===lang;});
+  if(exact.length) return exact[0];
+  var anyEs=voices.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf("es")===0;});
+  return anyEs.length?anyEs[0]:null;
+}
+function updateVoiceLine(){
+  var el=document.getElementById("voiceLine");
+  if(!("speechSynthesis" in window)){ el.textContent="Voice: this browser has no text-to-speech, so “Hear it” buttons are silent here."; return; }
+  var v=pickVoice();
+  if(!v){ el.textContent="Voice: no Spanish voice found on this device yet — your default voice will read the Spanish."; return; }
+  var exact=v.lang&&v.lang.toLowerCase().replace("_","-")===state.dialect.toLowerCase();
+  el.textContent="Voice: "+v.name+" ("+v.lang+")"+(exact?" — an exact match for "+dialect().name+".":" — closest Spanish voice on this device for "+dialect().name+".");
+}
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(renderText(text));
+  u.lang=state.dialect;
+  var v=pickVoice(); if(v) u.voice=v;
+  u.rate=state.rate;
+  window.speechSynthesis.speak(u);
+}
+if("speechSynthesis" in window){
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged=loadVoices;
+}
+
+/* ============ speech: recognition ============ */
+var Recognition=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+function listen(target,resultEl,btn,onHeard){
+  if(!Recognition){
+    resultEl.innerHTML='<p class="feedback"><strong>This browser can’t listen.</strong> Speech recognition works best in Chrome or Edge. Use the type-it-instead box — it scores exactly the same way.</p>';
+    resultEl.classList.add("show");
+    return;
+  }
+  var rec=new Recognition();
+  rec.lang=state.dialect;
+  rec.interimResults=false;
+  rec.maxAlternatives=3;
+  var oldLabel=btn?btn.textContent:"";
+  if(btn){btn.disabled=true;btn.textContent="🎤 Listening… speak now";}
+  resultEl.innerHTML='<p class="feedback">Listening… say it now.</p>';
+  resultEl.classList.add("show");
+  function done(){ if(btn){btn.disabled=false;btn.textContent=oldLabel;} }
+  rec.onresult=function(ev){
+    done();
+    var alts=[];
+    for(var i=0;i<ev.results[0].length;i++) alts.push(ev.results[0][i].transcript);
+    var best=alts[0],bestScore=-1;
+    alts.forEach(function(a){var s=similarity(target,a);if(s>bestScore){bestScore=s;best=a;}});
+    if(onHeard) onHeard(best);
+    else showScore(resultEl,renderText(target),best);
+  };
+  rec.onerror=function(ev){
+    done();
+    var msg="I couldn’t hear that. Check the microphone permission and try again, a little closer and slower.";
+    if(ev.error==="not-allowed"||ev.error==="service-not-allowed")
+      msg="Microphone permission was blocked. Allow the microphone for this page in your browser settings — or use the type-it-instead box.";
+    else if(ev.error==="no-speech")
+      msg="No speech was heard. Tap the button and start speaking right away.";
+    else if(ev.error==="network")
+      msg="Speech recognition needs a network connection in this browser. The type-it-instead box works offline.";
+    resultEl.innerHTML='<p class="feedback">'+msg+'</p>';
+    resultEl.classList.add("show");
+  };
+  rec.onend=done;
+  try{ rec.start(); }catch(e){ done(); }
+}
+
+/* ============ content: speak & repeat decks ============ */
+var DECKS = {
+  "Greetings":[
+    {es:"Buenos días, ¿cómo estás hoy?",en:"Good morning, how are you today?"},
+    {es:"Mucho gusto. Es un placer conocerte.",en:"Nice to meet you. It is a pleasure to meet you."},
+    {es:"¿Cómo está tu familia?",en:"How is your family?"},
+    {es:"Que tengas un día bendecido.",en:"Have a blessed day."},
+    {es:"Por favor, ¿puedes repetir eso más despacio?",en:"Please, can you repeat that more slowly?"},
+    {es:"Hasta luego, nos vemos mañana.",en:"See you later, see you tomorrow."}],
+  "Family":[
+    {es:"Mi familia es muy importante para mí.",en:"My family is very important to me."},
+    {es:"En mi casa hablamos y oramos juntos.",en:"In my house we talk and pray together."},
+    {es:"Los domingos visitamos a mis padres.",en:"On Sundays we visit my parents."},
+    {es:"Mi hijo estudia música en la escuela.",en:"My son studies music at school."},
+    {es:"Tengo una familia grande y unida.",en:"I have a big, close-knit family."},
+    {es:"Quiero pasar más tiempo con mi familia.",en:"I want to spend more time with my family."}],
+  "Work":[
+    {es:"Trabajo con dueños de negocios pequeños.",en:"I work with small business owners."},
+    {es:"Hoy tengo una reunión importante a las diez.",en:"Today I have an important meeting at ten."},
+    {es:"Necesito terminar este proyecto antes del viernes.",en:"I need to finish this project before Friday."},
+    {es:"¿Puedes enviarme el documento por correo electrónico?",en:"Can you send me the document by email?"},
+    {es:"Nuestro equipo trabaja con integridad y respeto.",en:"Our team works with integrity and respect."},
+    {es:"Quiero ayudar a tu negocio a crecer.",en:"I want to help your business grow."}],
+  "Travel":[
+    {es:"¿Dónde está la estación de tren?",en:"Where is the train station?"},
+    {es:"Voy en {bus} hasta el centro de la ciudad.",en:"I am going by bus to the city center."},
+    {es:"Mi {car} está cerca del hotel.",en:"My car is near the hotel."},
+    {es:"Necesito un {ticket} para mañana por la mañana.",en:"I need a ticket for tomorrow morning."},
+    {es:"¿A qué hora sale el próximo vuelo?",en:"What time does the next flight leave?"},
+    {es:"Uso mi {computer} y mi {phone} cuando viajo.",en:"I use my computer and my cell phone when I travel."}],
+  "Faith & church":[
+    {es:"Doy gracias a Dios por este día.",en:"I thank God for this day."},
+    {es:"Vamos a la iglesia los domingos por la mañana.",en:"We go to church on Sunday mornings."},
+    {es:"Quiero orar por mi familia y mis amigos.",en:"I want to pray for my family and my friends."},
+    {es:"La fe me da fuerza y esperanza.",en:"Faith gives me strength and hope."},
+    {es:"¿A qué hora empieza la misa?",en:"What time does Mass begin?"},
+    {es:"Que Dios te bendiga y te guarde.",en:"May God bless you and keep you."}],
+  "Food":[
+    {es:"Quiero {beans} con arroz, por favor.",en:"I want beans with rice, please."},
+    {es:"Me gusta el {juice} natural por la mañana.",en:"I like fresh juice in the morning."},
+    {es:"¿Tienen sopa de {potato} hoy?",en:"Do you have potato soup today?"},
+    {es:"El guacamole lleva {avocado}, tomate y cebolla.",en:"Guacamole has avocado, tomato, and onion."},
+    {es:"Sin picante, por favor.",en:"Not spicy, please."},
+    {es:"La cuenta, por favor. Todo estuvo delicioso.",en:"The check, please. Everything was delicious."}],
+  "Directions":[
+    {es:"¿Cómo llego a la farmacia más cercana?",en:"How do I get to the nearest pharmacy?"},
+    {es:"Siga derecho dos cuadras y doble a la izquierda.",en:"Go straight two blocks and turn left."},
+    {es:"Está al lado del banco, frente a la plaza.",en:"It is next to the bank, across from the plaza."},
+    {es:"¿Está lejos de aquí o puedo ir caminando?",en:"Is it far from here, or can I walk there?"},
+    {es:"Perdone, ¿dónde queda la calle principal?",en:"Excuse me, where is Main Street?"},
+    {es:"En la esquina hay una tienda pequeña.",en:"On the corner there is a small store."}]
+};
+
+/* ============ content: reading passages ============ */
+var PASSAGES = {
+  "Beginner":[
+    {title:"Mi mañana — My Morning",sentences:[
+      {es:"Me levanto temprano, a las seis de la mañana.",en:"I get up early, at six in the morning."},
+      {es:"Desayuno huevos con pan y {juice} natural.",en:"I have eggs with bread and fresh juice for breakfast."},
+      {es:"Después camino por mi barrio con mi familia.",en:"Afterwards I walk around my neighborhood with my family."},
+      {es:"Es una manera tranquila de empezar el día.",en:"It is a calm way to start the day."}]},
+    {title:"En el mercado — At the Market",sentences:[
+      {es:"Voy al mercado los sábados por la mañana.",en:"I go to the market on Saturday mornings."},
+      {es:"Compro tomates, cebollas y {potato}s frescas.",en:"I buy tomatoes, onions, and fresh potatoes."},
+      {es:"La vendedora es muy amable y paciente.",en:"The seller is very kind and patient."},
+      {es:"Pago en efectivo y le doy las gracias.",en:"I pay in cash and thank her."}]}],
+  "Intermediate":[
+    {title:"Un viaje en familia — A Family Trip",sentences:[
+      {es:"El sábado viajamos en {bus} hasta una ciudad pequeña.",en:"On Saturday we traveled by bus to a small city."},
+      {es:"Cuando llegamos, buscamos un lugar para almorzar.",en:"When we arrived, we looked for a place to have lunch."},
+      {es:"Probamos {beans} con arroz y una sopa deliciosa.",en:"We tried beans with rice and a delicious soup."},
+      {es:"Volvimos a casa cansados, pero muy contentos.",en:"We came home tired, but very happy."}]},
+    {title:"Trabajo en equipo — Teamwork",sentences:[
+      {es:"En un negocio pequeño, cada persona cuenta.",en:"In a small business, every person counts."},
+      {es:"Cuando hay un problema, lo hablamos con respeto.",en:"When there is a problem, we talk about it with respect."},
+      {es:"El dueño escucha primero y decide después.",en:"The owner listens first and decides afterwards."},
+      {es:"Así el equipo crece y los clientes confían más.",en:"That way the team grows and clients trust more."}]}],
+  "Advanced":[
+    {title:"Aprender otro idioma — Learning Another Language",sentences:[
+      {es:"Aprender otro idioma requiere paciencia y práctica diaria.",en:"Learning another language requires patience and daily practice."},
+      {es:"Aunque cometa errores, sigo hablando con confianza.",en:"Even if I make mistakes, I keep speaking with confidence."},
+      {es:"Escuchar a personas de distintos países enriquece el oído.",en:"Listening to people from different countries enriches the ear."},
+      {es:"Poco a poco, las palabras nuevas se vuelven propias.",en:"Little by little, the new words become your own."}]},
+    {title:"La comunidad — The Community",sentences:[
+      {es:"Una comunidad fuerte se construye con confianza.",en:"A strong community is built with trust."},
+      {es:"Cuando los vecinos se ayudan, todos salen ganando.",en:"When neighbors help each other, everyone comes out ahead."},
+      {es:"Es importante que escuchemos antes de juzgar.",en:"It is important that we listen before judging."},
+      {es:"Así, paso a paso, el barrio se vuelve familia.",en:"That way, step by step, the neighborhood becomes family."}]}]
+};
+
+/* ============ content: vocabulary ============ */
+var VOCAB_CORE = [
+  {es:"aprender",en:"to learn",note:"Aprendo algo nuevo cada día."},
+  {es:"practicar",en:"to practice",note:"Practico español por la mañana."},
+  {es:"despacio",en:"slowly",note:"Habla despacio, por favor."},
+  {es:"temprano",en:"early",note:"Me levanto temprano."},
+  {es:"siempre",en:"always",note:"Siempre doy gracias."},
+  {es:"también",en:"also / too",note:"Yo también quiero ir."},
+  {es:"porque",en:"because",note:"Estudio porque quiero aprender."},
+  {es:"entonces",en:"then / so",note:"Entonces, ¿qué hacemos?"},
+  {es:"cerca",en:"near / close",note:"La iglesia está cerca."},
+  {es:"lejos",en:"far",note:"¿Está lejos de aquí?"},
+  {es:"derecho",en:"straight ahead",note:"Siga derecho dos cuadras."},
+  {es:"izquierda",en:"left",note:"Doble a la izquierda."},
+  {es:"reunión",en:"meeting",note:"La reunión es a las diez."},
+  {es:"negocio",en:"business",note:"Su negocio está creciendo."},
+  {es:"equipo",en:"team",note:"Trabajamos en equipo."},
+  {es:"confianza",en:"trust / confidence",note:"La confianza se gana con hechos."},
+  {es:"esperanza",en:"hope",note:"La fe nos da esperanza."},
+  {es:"agradecido",en:"grateful (a woman says agradecida)",note:"Estoy agradecido por mi familia."},
+  {es:"bendecido",en:"blessed (a woman says bendecida)",note:"Que tengas un día bendecido."},
+  {es:"repetir",en:"to repeat",note:"¿Puedes repetir eso?"},
+  {es:"entender",en:"to understand",note:"Quiero entender bien."},
+  {es:"pregunta",en:"question",note:"Tengo una pregunta."},
+  {es:"camino",en:"road / path / way",note:"Este es el camino a casa."},
+  {es:"mañana",en:"tomorrow — and also “morning”",note:"Mañana por la mañana = tomorrow morning."}
+];
+
+/* ============ content: verbs & tenses ============ */
+var TENSE_INFO = {
+  present:{label:"Present",frame:"Hoy, normalmente… (today, normally)",
+    pattern:"Regular endings — hablar: -o, -as, -a, -amos, -áis, -an · comer: -o, -es, -e, -emos, -éis, -en · vivir: -o, -es, -e, -imos, -ís, -en."},
+  preterite:{label:"Preterite",frame:"Ayer, una vez… (yesterday, one finished time)",
+    pattern:"For finished actions. Regular -ar: -é, -aste, -ó, -amos, -asteis, -aron · -er/-ir: -í, -iste, -ió, -imos, -isteis, -ieron."},
+  imperfect:{label:"Imperfect",frame:"Antes, cuando era niño… (used to / was doing)",
+    pattern:"For habits and background in the past. -ar: -aba, -abas, -aba, -ábamos… · -er/-ir: -ía, -ías, -ía, -íamos… Only ser, ir, and ver are irregular here."},
+  future:{label:"Future",frame:"Mañana, el próximo año… (tomorrow, next year)",
+    pattern:"Add to the whole infinitive: -é, -ás, -á, -emos, -éis, -án. A few verbs change their stem first (tendr-, har-, dir-, vendr-, querr-, podr-)."},
+  conditional:{label:"Conditional",frame:"Si pudiera… (if I could… / would)",
+    pattern:"Add to the whole infinitive: -ía, -ías, -ía, -íamos, -íais, -ían. Same changed stems as the future."},
+  subjunctive:{label:"Present subjunctive",frame:"Espero que… / Quiero que… (I hope that… / I want … to)",
+    pattern:"Start from the yo form of the present, drop the -o, and swap the vowel: -ar verbs take e-endings (hable), -er/-ir verbs take a-endings (coma, viva)."}
+};
+/* forms order: yo, tú, él/ella/usted, nosotros, vosotros, ellos/ustedes */
+var VERBS = [
+ {inf:"hablar",en:"to speak",note:"Regular -ar verb — the model for thousands of verbs.",
+  forms:{present:["hablo","hablas","habla","hablamos","habláis","hablan"],
+   preterite:["hablé","hablaste","habló","hablamos","hablasteis","hablaron"],
+   imperfect:["hablaba","hablabas","hablaba","hablábamos","hablabais","hablaban"],
+   future:["hablaré","hablarás","hablará","hablaremos","hablaréis","hablarán"],
+   conditional:["hablaría","hablarías","hablaría","hablaríamos","hablaríais","hablarían"],
+   subjunctive:["hable","hables","hable","hablemos","habléis","hablen"]}},
+ {inf:"comer",en:"to eat",note:"Regular -er verb.",
+  forms:{present:["como","comes","come","comemos","coméis","comen"],
+   preterite:["comí","comiste","comió","comimos","comisteis","comieron"],
+   imperfect:["comía","comías","comía","comíamos","comíais","comían"],
+   future:["comeré","comerás","comerá","comeremos","comeréis","comerán"],
+   conditional:["comería","comerías","comería","comeríamos","comeríais","comerían"],
+   subjunctive:["coma","comas","coma","comamos","comáis","coman"]}},
+ {inf:"vivir",en:"to live",note:"Regular -ir verb.",
+  forms:{present:["vivo","vives","vive","vivimos","vivís","viven"],
+   preterite:["viví","viviste","vivió","vivimos","vivisteis","vivieron"],
+   imperfect:["vivía","vivías","vivía","vivíamos","vivíais","vivían"],
+   future:["viviré","vivirás","vivirá","viviremos","viviréis","vivirán"],
+   conditional:["viviría","vivirías","viviría","viviríamos","viviríais","vivirían"],
+   subjunctive:["viva","vivas","viva","vivamos","viváis","vivan"]}},
+ {inf:"ser",en:"to be (identity)",note:"Completely irregular — and its preterite is shared with ir. Soy de Nueva York: I am from New York.",
+  forms:{present:["soy","eres","es","somos","sois","son"],
+   preterite:["fui","fuiste","fue","fuimos","fuisteis","fueron"],
+   imperfect:["era","eras","era","éramos","erais","eran"],
+   future:["seré","serás","será","seremos","seréis","serán"],
+   conditional:["sería","serías","sería","seríamos","seríais","serían"],
+   subjunctive:["sea","seas","sea","seamos","seáis","sean"]}},
+ {inf:"estar",en:"to be (place / feeling)",note:"Irregular yo (estoy) and written accents: estás, está, estáis. Estoy en casa, estoy bien.",
+  forms:{present:["estoy","estás","está","estamos","estáis","están"],
+   preterite:["estuve","estuviste","estuvo","estuvimos","estuvisteis","estuvieron"],
+   imperfect:["estaba","estabas","estaba","estábamos","estabais","estaban"],
+   future:["estaré","estarás","estará","estaremos","estaréis","estarán"],
+   conditional:["estaría","estarías","estaría","estaríamos","estaríais","estarían"],
+   subjunctive:["esté","estés","esté","estemos","estéis","estén"]}},
+ {inf:"tener",en:"to have",note:"e → ie (tienes, tiene) plus tengo. Future stem tendr-: tendré.",
+  forms:{present:["tengo","tienes","tiene","tenemos","tenéis","tienen"],
+   preterite:["tuve","tuviste","tuvo","tuvimos","tuvisteis","tuvieron"],
+   imperfect:["tenía","tenías","tenía","teníamos","teníais","tenían"],
+   future:["tendré","tendrás","tendrá","tendremos","tendréis","tendrán"],
+   conditional:["tendría","tendrías","tendría","tendríamos","tendríais","tendrían"],
+   subjunctive:["tenga","tengas","tenga","tengamos","tengáis","tengan"]}},
+ {inf:"ir",en:"to go",note:"Irregular everywhere; preterite identical to ser (fui, fue). Voy a + infinitive = going to do something.",
+  forms:{present:["voy","vas","va","vamos","vais","van"],
+   preterite:["fui","fuiste","fue","fuimos","fuisteis","fueron"],
+   imperfect:["iba","ibas","iba","íbamos","ibais","iban"],
+   future:["iré","irás","irá","iremos","iréis","irán"],
+   conditional:["iría","irías","iría","iríamos","iríais","irían"],
+   subjunctive:["vaya","vayas","vaya","vayamos","vayáis","vayan"]}},
+ {inf:"hacer",en:"to do / to make",note:"hago in the present; hice / hizo in the preterite; future stem har-.",
+  forms:{present:["hago","haces","hace","hacemos","hacéis","hacen"],
+   preterite:["hice","hiciste","hizo","hicimos","hicisteis","hicieron"],
+   imperfect:["hacía","hacías","hacía","hacíamos","hacíais","hacían"],
+   future:["haré","harás","hará","haremos","haréis","harán"],
+   conditional:["haría","harías","haría","haríamos","haríais","harían"],
+   subjunctive:["haga","hagas","haga","hagamos","hagáis","hagan"]}},
+ {inf:"querer",en:"to want / to love",note:"e → ie (quiero, quieres). Preterite quise often means “tried”. Future stem querr-.",
+  forms:{present:["quiero","quieres","quiere","queremos","queréis","quieren"],
+   preterite:["quise","quisiste","quiso","quisimos","quisisteis","quisieron"],
+   imperfect:["quería","querías","quería","queríamos","queríais","querían"],
+   future:["querré","querrás","querrá","querremos","querréis","querrán"],
+   conditional:["querría","querrías","querría","querríamos","querríais","querrían"],
+   subjunctive:["quiera","quieras","quiera","queramos","queráis","quieran"]}},
+ {inf:"poder",en:"to be able / can",note:"o → ue (puedo, puedes). Preterite pude = managed to. Future stem podr-.",
+  forms:{present:["puedo","puedes","puede","podemos","podéis","pueden"],
+   preterite:["pude","pudiste","pudo","pudimos","pudisteis","pudieron"],
+   imperfect:["podía","podías","podía","podíamos","podíais","podían"],
+   future:["podré","podrás","podrá","podremos","podréis","podrán"],
+   conditional:["podría","podrías","podría","podríamos","podríais","podrían"],
+   subjunctive:["pueda","puedas","pueda","podamos","podáis","puedan"]}},
+ {inf:"decir",en:"to say / to tell",note:"e → i plus digo. Preterite dije, dijeron (no i in dijeron). Future stem dir-.",
+  forms:{present:["digo","dices","dice","decimos","decís","dicen"],
+   preterite:["dije","dijiste","dijo","dijimos","dijisteis","dijeron"],
+   imperfect:["decía","decías","decía","decíamos","decíais","decían"],
+   future:["diré","dirás","dirá","diremos","diréis","dirán"],
+   conditional:["diría","dirías","diría","diríamos","diríais","dirían"],
+   subjunctive:["diga","digas","diga","digamos","digáis","digan"]}},
+ {inf:"venir",en:"to come",note:"e → ie plus vengo. Preterite vine, vino. Future stem vendr-.",
+  forms:{present:["vengo","vienes","viene","venimos","venís","vienen"],
+   preterite:["vine","viniste","vino","vinimos","vinisteis","vinieron"],
+   imperfect:["venía","venías","venía","veníamos","veníais","venían"],
+   future:["vendré","vendrás","vendrá","vendremos","vendréis","vendrán"],
+   conditional:["vendría","vendrías","vendría","vendríamos","vendríais","vendrían"],
+   subjunctive:["venga","vengas","venga","vengamos","vengáis","vengan"]}}
+];
+var VOS_PRESENT = {hablar:"hablás",comer:"comés",vivir:"vivís",ser:"sos",estar:"estás",
+  tener:"tenés",ir:"vas",hacer:"hacés",querer:"querés",poder:"podés",decir:"decís",venir:"venís"};
+
+/* ============ content: writing prompts ============ */
+var WRITE_PROMPTS = {
+ "Complete the sentence":[
+  {q:"Hoy yo ___ en casa con mi familia.  (estar)",hint:"Present tense of estar, for yo.",
+   answers:["estoy"],model:"Hoy yo estoy en casa con mi familia."},
+  {q:"Nosotros ___ español todos los días.  (practicar)",hint:"Present tense, nosotros form.",
+   answers:["practicamos"],model:"Nosotros practicamos español todos los días."},
+  {q:"Ayer ellos ___ al mercado temprano.  (ir)",hint:"Preterite of ir — it looks like ser.",
+   answers:["fueron"],model:"Ayer ellos fueron al mercado temprano."},
+  {q:"Mañana ella ___ a su madre por teléfono.  (llamar)",hint:"Future tense: infinitive + á.",
+   answers:["llamará"],model:"Mañana ella llamará a su madre por teléfono."},
+  {q:"Espero que tú ___ un buen día.  (tener)",hint:"After espero que, use the subjunctive.",
+   answers:["tengas"],model:"Espero que tú tengas un buen día."}],
+ "Translate this":[
+  {q:"“I want to practice Spanish every day.”",hint:"Quiero + infinitive. Every day = todos los días.",
+   answers:["Quiero practicar español todos los días","Quiero practicar español cada día"],
+   model:"Quiero practicar español todos los días."},
+  {q:"“My family goes to church on Sundays.”",hint:"Mi familia va a la iglesia…",
+   answers:["Mi familia va a la iglesia los domingos","Mi familia va a la iglesia el domingo"],
+   model:"Mi familia va a la iglesia los domingos."},
+  {q:"“Can you repeat that more slowly, please?”",hint:"¿Puedes repetir eso…? In Argentina: ¿Podés…?",
+   answers:["¿Puedes repetir eso más despacio, por favor?","¿Podés repetir eso más despacio, por favor?"],
+   model:"¿Puedes repetir eso más despacio, por favor?"},
+  {q:"“We are going to travel tomorrow morning.”",hint:"Vamos a + infinitive. Tomorrow morning = mañana por la mañana.",
+   answers:["Vamos a viajar mañana por la mañana"],
+   model:"Vamos a viajar mañana por la mañana."},
+  {q:"“I am grateful for my family.”",hint:"Estoy agradecido (man) / agradecida (woman) por…",
+   answers:["Estoy agradecido por mi familia","Estoy agradecida por mi familia"],
+   model:"Estoy agradecido por mi familia."}],
+ "Write about your day":[
+  {q:"Describe tu mañana en tres frases. (Describe your morning in three sentences.)",
+   hint:"Starters: Me levanto a las… / Desayuno… / Después camino…",
+   open:true,model:"Me levanto a las seis de la mañana. Desayuno huevos con pan y {juice}. Después camino por mi barrio y doy gracias a Dios por el día."},
+  {q:"Escribe sobre tu familia. ¿Quiénes son y qué hacen juntos? (Write about your family.)",
+   hint:"Starters: Mi familia es… / Los domingos nosotros… / Quiero…",
+   open:true,model:"Mi familia es grande y unida. Los domingos vamos a la iglesia y almorzamos juntos. Quiero pasar más tiempo con ellos."},
+  {q:"¿Qué quieres aprender este año y por qué? (What do you want to learn this year, and why?)",
+   hint:"Starters: Quiero aprender… / porque… / Voy a practicar…",
+   open:true,model:"Quiero aprender español este año porque quiero hablar con más personas. Voy a practicar todos los días, poco a poco."}]
+};
+var SUGGESTIONS = [
+  {es:"Quiero practicar español todos los días.",en:"I want to practice Spanish every day."},
+  {es:"¿Puedes hablar más despacio, por favor?",en:"Can you speak more slowly, please?"},
+  {es:"Doy gracias a Dios por mi familia.",en:"I thank God for my family."},
+  {es:"Nos vemos el domingo en la iglesia.",en:"See you on Sunday at church."},
+  {es:"Estoy aprendiendo, poco a poco.",en:"I am learning, little by little."}
+];
+
+/* ============ shared UI helpers ============ */
+function $(id){ return document.getElementById(id); }
+function renderStats(){
+  var p=state.progress;
+  $("statAttempts").textContent=p.attempts;
+  $("statAvg").textContent=p.attempts?Math.round(p.total/p.attempts)+"%":"—";
+  $("statBest").textContent=p.attempts?p.best+"%":"—";
+  $("statPhrases").textContent=state.phrases.length;
+}
+$("resetProgress").addEventListener("click",function(){
+  state.progress={attempts:0,total:0,best:0};
+  storeSet("sp_progress",state.progress); renderStats();
+});
+function chipRow(el,items,current,onPick){
+  el.innerHTML="";
+  items.forEach(function(item){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chip"; b.textContent=item;
+    b.setAttribute("aria-pressed",item===current?"true":"false");
+    b.addEventListener("click",function(){ onPick(item); });
+    el.appendChild(b);
+  });
+}
+/* accent buttons */
+document.querySelectorAll(".accent-bar").forEach(function(bar){
+  "á é í ó ú ñ ü ¿ ¡".split(" ").forEach(function(ch){
+    var b=document.createElement("button");
+    b.type="button"; b.textContent=ch; b.setAttribute("aria-label","Insert "+ch);
+    b.addEventListener("click",function(){
+      var input=$(bar.getAttribute("data-accent-for"));
+      var start=input.selectionStart||input.value.length;
+      input.value=input.value.slice(0,start)+ch+input.value.slice(input.selectionEnd||start);
+      input.focus();
+      var pos=start+ch.length;
+      try{ input.setSelectionRange(pos,pos); }catch(e){}
+    });
+    bar.appendChild(b);
+  });
+});
+
+/* ============ dialect selector ============ */
+function renderDialect(){
+  $("dialectSelect").value=state.dialect;
+  $("dialectNote").innerHTML="<strong>"+esc(dialect().name)+" — "+esc(dialect().place)+".</strong> "+esc(dialect().note);
+  var rows=REGIONAL_KEYS.map(function(k){
+    var others=Object.keys(DIALECTS).filter(function(d){return d!==state.dialect;})
+      .map(function(d){return DIALECTS[d].words[k];})
+      .filter(function(w,i,arr){return arr.indexOf(w)===i && w!==dialect().words[k];});
+    return "<tr><td>"+REGIONAL_LABELS[k]+"</td><td><span class='mine' lang='es'>"+esc(dialect().words[k])+
+      "</span>"+(others.length?"<span class='others' lang='es'>elsewhere: "+esc(others.join(" · "))+"</span>":"")+"</td></tr>";
+  }).join("");
+  $("regionalTable").innerHTML="<table><thead><tr><th>English</th><th>"+esc(dialect().place)+"</th></tr></thead><tbody>"+rows+"</tbody></table>";
+  updateVoiceLine();
+  renderSpeak(); renderRead(); renderVocab(); renderTenseQuestion(false); renderMyList();
+}
+$("dialectSelect").addEventListener("change",function(){
+  state.dialect=this.value;
+  storeSet("sp_dialect",state.dialect);
+  renderDialect();
+});
+$("rateSlow").addEventListener("click",function(){
+  state.rate=0.68; this.setAttribute("aria-pressed","true");
+  $("rateNormal").setAttribute("aria-pressed","false");
+});
+$("rateNormal").addEventListener("click",function(){
+  state.rate=0.92; this.setAttribute("aria-pressed","true");
+  $("rateSlow").setAttribute("aria-pressed","false");
+});
+
+/* ============ tabs ============ */
+document.querySelectorAll("nav.tabs button").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    document.querySelectorAll("nav.tabs button").forEach(function(b){
+      b.setAttribute("aria-selected",b===btn?"true":"false");
+    });
+    document.querySelectorAll("section.panel").forEach(function(p){
+      p.classList.toggle("active",p.id==="panel-"+btn.getAttribute("data-tab"));
+    });
+    btn.closest("nav.tabs").scrollIntoView({block:"start"});
+  });
+});
+
+/* ============ speak & repeat ============ */
+var speakState={theme:"Greetings",index:0};
+function speakItem(){ return DECKS[speakState.theme][speakState.index]; }
+function renderSpeak(){
+  chipRow($("themeChips"),Object.keys(DECKS),speakState.theme,function(t){
+    speakState.theme=t; speakState.index=0; hideResult("speakResult"); renderSpeak();
+  });
+  var item=speakItem();
+  $("speakCounter").textContent=speakState.theme+" · sentence "+(speakState.index+1)+" of "+DECKS[speakState.theme].length;
+  $("speakEs").textContent=renderText(item.es);
+  $("speakEn").textContent=item.en;
+}
+function hideResult(id){ var el=$(id); el.classList.remove("show"); el.innerHTML=""; }
+$("speakHear").addEventListener("click",function(){ speak(speakItem().es); });
+$("speakMic").addEventListener("click",function(){
+  listen(speakItem().es,$("speakResult"),this);
+});
+$("speakTypeCheck").addEventListener("click",function(){
+  var v=$("speakType").value.trim();
+  if(!v){ $("speakType").focus(); return; }
+  showScore($("speakResult"),renderText(speakItem().es),v);
+});
+$("speakType").addEventListener("keydown",function(e){ if(e.key==="Enter") $("speakTypeCheck").click(); });
+function speakStep(d){
+  var n=DECKS[speakState.theme].length;
+  speakState.index=(speakState.index+d+n)%n;
+  hideResult("speakResult"); $("speakType").value=""; renderSpeak();
+}
+$("speakNext").addEventListener("click",function(){ speakStep(1); });
+$("speakPrev").addEventListener("click",function(){ speakStep(-1); });
+$("speakShuffle").addEventListener("click",function(){
+  speakState.index=Math.floor(Math.random()*DECKS[speakState.theme].length);
+  hideResult("speakResult"); renderSpeak();
+});
+
+/* ============ reading aloud ============ */
+var readState={level:"Beginner",passage:0,sentence:0,done:{}};
+function passage(){ return PASSAGES[readState.level][readState.passage]; }
+function readSentence(){ return passage().sentences[readState.sentence]; }
+function renderRead(){
+  chipRow($("levelChips"),Object.keys(PASSAGES),readState.level,function(l){
+    readState.level=l; readState.passage=0; readState.sentence=0;
+    hideResult("readResult"); renderRead();
+  });
+  chipRow($("passageChips"),PASSAGES[readState.level].map(function(p){return p.title.split(" — ")[0];}),
+    passage().title.split(" — ")[0],function(t){
+      readState.passage=PASSAGES[readState.level].findIndex(function(p){return p.title.split(" — ")[0]===t;});
+      readState.sentence=0; hideResult("readResult"); renderRead();
+    });
+  $("passageTitle").textContent=passage().title;
+  $("readDots").innerHTML=passage().sentences.map(function(_,i){
+    return '<span class="'+(i===readState.sentence?"on":(readState.done[readState.level+readState.passage+"-"+i]?"finished":""))+'"></span>';
+  }).join("");
+  $("readList").innerHTML=passage().sentences.map(function(s,i){
+    var cls=i===readState.sentence?"current":(readState.done[readState.level+readState.passage+"-"+i]?"done":"");
+    return '<li class="'+cls+'"><span class="es" lang="es">'+esc(renderText(s.es))+'</span>'+
+      '<span class="en">'+esc(s.en)+'</span></li>';
+  }).join("");
+  $("readNext").textContent=readState.sentence>=passage().sentences.length-1?"Start passage over ↺":"Next sentence →";
+}
+function readScored(){
+  readState.done[readState.level+readState.passage+"-"+readState.sentence]=true;
+  renderRead();
+}
+$("readHearSentence").addEventListener("click",function(){ speak(readSentence().es); });
+$("readHearAll").addEventListener("click",function(){
+  speak(passage().sentences.map(function(s){return s.es;}).join(" "));
+});
+$("readMic").addEventListener("click",function(){
+  var target=readSentence().es;
+  listen(target,$("readResult"),this,function(heard){
+    showScore($("readResult"),renderText(target),heard); readScored();
+  });
+});
+$("readTypeCheck").addEventListener("click",function(){
+  var v=$("readType").value.trim();
+  if(!v){ $("readType").focus(); return; }
+  showScore($("readResult"),renderText(readSentence().es),v); readScored();
+});
+$("readType").addEventListener("keydown",function(e){ if(e.key==="Enter") $("readTypeCheck").click(); });
+$("readNext").addEventListener("click",function(){
+  readState.sentence=(readState.sentence+1)%passage().sentences.length;
+  hideResult("readResult"); $("readType").value=""; renderRead();
+});
+$("readToggleEn").addEventListener("click",function(){
+  var on=$("readListWrap").classList.toggle("show-en");
+  this.setAttribute("aria-pressed",on?"true":"false");
+  this.textContent=on?"Hide English":"Show English";
+});
+
+/* ============ vocabulary ============ */
+var vocabState={index:0,flipped:false,quiz:false,order:null};
+function vocabDeck(){
+  var regional=REGIONAL_KEYS.map(function(k){
+    var others=Object.keys(DIALECTS).filter(function(d){return d!==state.dialect;})
+      .map(function(d){return DIALECTS[d].words[k];})
+      .filter(function(w,i,arr){return arr.indexOf(w)===i && w!==dialect().words[k];});
+    return {es:dialect().words[k],en:REGIONAL_LABELS[k],regional:true,
+      note:"In "+dialect().place+" you say "+dialect().words[k]+"."+
+        (others.length?" Elsewhere: "+others.join(", ")+".":"")};
+  });
+  var all=regional.concat(VOCAB_CORE);
+  if(vocabState.order && vocabState.order.length===all.length)
+    return vocabState.order.map(function(i){return all[i];});
+  return all;
+}
+function vocabItem(){ var d=vocabDeck(); return d[vocabState.index%d.length]; }
+function renderVocab(){
+  var deck=vocabDeck(), item=vocabItem();
+  $("vocabCounter").textContent="Card "+(vocabState.index%deck.length+1)+" of "+deck.length+
+    " · "+dialect().name;
+  $("vocabModeCards").setAttribute("aria-pressed",vocabState.quiz?"false":"true");
+  $("vocabModeQuiz").setAttribute("aria-pressed",vocabState.quiz?"true":"false");
+  $("vocabCardWrap").style.display=vocabState.quiz?"none":"block";
+  $("vocabQuizWrap").style.display=vocabState.quiz?"block":"none";
+  var flag=item.regional?'<span class="flag">Regional — '+esc(dialect().place)+'</span>':
+    '<span class="flag teal">Everywhere</span>';
+  if(!vocabState.flipped){
+    $("vocabCardWrap").innerHTML='<button type="button" class="flash" id="flashCard" aria-label="Flip card">'+
+      flag+'<span class="word" lang="es">'+esc(item.es)+'</span>'+
+      '<span class="hint">Tap to flip · 🔊 Hear the word below</span></button>';
+  }else{
+    $("vocabCardWrap").innerHTML='<button type="button" class="flash" id="flashCard" aria-label="Flip card back">'+
+      flag+'<span class="meaning">'+esc(item.en)+'</span>'+
+      '<span class="hint" lang="es">'+esc(item.note||"")+'</span>'+
+      '<span class="hint">Tap to flip back</span></button>';
+  }
+  $("flashCard").addEventListener("click",function(){
+    vocabState.flipped=!vocabState.flipped; renderVocab();
+  });
+  $("vocabQuizQ").textContent=item.en;
+  $("vocabQuizHint").textContent=item.regional?
+    "Regional word — answer with the "+dialect().place+" word.":
+    "One word is enough. Accents won't fail you.";
+}
+$("vocabModeCards").addEventListener("click",function(){ vocabState.quiz=false; renderVocab(); });
+$("vocabModeQuiz").addEventListener("click",function(){
+  vocabState.quiz=true; hideResult("vocabQuizResult"); $("vocabQuizInput").value=""; renderVocab();
+});
+function vocabStep(d){
+  var n=vocabDeck().length;
+  vocabState.index=(vocabState.index+d+n)%n;
+  vocabState.flipped=false;
+  hideResult("vocabQuizResult"); $("vocabQuizInput").value="";
+  renderVocab();
+}
+$("vocabNext").addEventListener("click",function(){ vocabStep(1); });
+$("vocabPrev").addEventListener("click",function(){ vocabStep(-1); });
+$("vocabShuffle").addEventListener("click",function(){
+  var n=vocabDeck().length, order=[];
+  for(var i=0;i<n;i++) order.push(i);
+  for(var j=n-1;j>0;j--){ var r=Math.floor(Math.random()*(j+1)); var t=order[j];order[j]=order[r];order[r]=t; }
+  vocabState.order=order; vocabState.index=0; vocabState.flipped=false;
+  hideResult("vocabQuizResult"); renderVocab();
+});
+$("vocabHear").addEventListener("click",function(){
+  var item=vocabItem();
+  speak(vocabState.flipped&&item.note&&!item.regional?item.note:item.es);
+});
+function checkVocabQuiz(heard){
+  var item=vocabItem();
+  var score=showScore($("vocabQuizResult"),item.es,heard);
+  if(score>=85) speak(item.es);
+}
+$("vocabQuizCheck").addEventListener("click",function(){
+  var v=$("vocabQuizInput").value.trim();
+  if(!v){ $("vocabQuizInput").focus(); return; }
+  checkVocabQuiz(v);
+});
+$("vocabQuizInput").addEventListener("keydown",function(e){ if(e.key==="Enter") $("vocabQuizCheck").click(); });
+$("vocabQuizMic").addEventListener("click",function(){
+  listen(vocabItem().es,$("vocabQuizResult"),this,function(heard){
+    $("vocabQuizInput").value=heard; checkVocabQuiz(heard);
+  });
+});
+
+/* ============ tenses ============ */
+var tenseState={verb:0,tense:"present",person:0};
+function persons(){
+  var base=[
+    {label:"yo",index:0},
+    {label:state.dialect==="es-AR"?"vos":"tú",index:1},
+    {label:"él / ella / usted",index:2},
+    {label:"nosotros / nosotras",index:3}];
+  if(state.dialect==="es-ES") base.push({label:"vosotros / vosotras",index:4});
+  else base.push({label:"ustedes",index:5});
+  base.push({label:"ellos / ellas",index:5});
+  return base;
+}
+function expectedForm(){
+  var verb=VERBS[tenseState.verb], p=persons()[tenseState.person];
+  if(state.dialect==="es-AR"&&p.index===1&&tenseState.tense==="present")
+    return VOS_PRESENT[verb.inf];
+  return verb.forms[tenseState.tense][p.index];
+}
+function acceptedForms(){
+  var forms=[expectedForm()];
+  var verb=VERBS[tenseState.verb], p=persons()[tenseState.person];
+  /* accept tú form alongside vos outside the present, and vice versa */
+  if(p.index===1){
+    var tu=verb.forms[tenseState.tense][1];
+    if(forms.indexOf(tu)<0) forms.push(tu);
+  }
+  return forms;
+}
+function renderTenseQuestion(newPerson){
+  if(newPerson) tenseState.person=Math.floor(Math.random()*persons().length);
+  if(tenseState.person>=persons().length) tenseState.person=0;
+  var verb=VERBS[tenseState.verb], info=TENSE_INFO[tenseState.tense];
+  var p=persons()[tenseState.person];
+  $("verbSelect").value=String(tenseState.verb);
+  $("tenseSelect").value=tenseState.tense;
+  $("tenseFrame").textContent=info.frame;
+  $("tenseQuestion").innerHTML="<strong lang='es'>"+esc(verb.inf)+"</strong> ("+esc(verb.en)+") · "+
+    esc(info.label)+" · <strong lang='es'>"+esc(p.label)+"</strong> → ?";
+  $("tenseDialectNote").innerHTML=state.dialect==="es-AR"?
+    "<strong>Rioplatense note:</strong> you is <em>vos</em> — vos hablás, vos comés, vos vivís, vos sos, vos tenés. In the other tenses the vos form matches the tú form (vos hablaste, vos hablabas), so both are accepted here.":
+    state.dialect==="es-ES"?
+    "<strong>Spain note:</strong> the plural you is <em>vosotros</em> (vosotros habláis) — included in these drills. In Latin America that job belongs to <em>ustedes</em>.":
+    "<strong>Plural you:</strong> in "+esc(dialect().place)+" it is <em>ustedes</em>, which uses the same verb form as ellos/ellas. Spain's <em>vosotros</em> appears when you switch the dialect to Spain.";
+  $("tenseTableTitle").textContent="Full table — "+verb.inf+", "+info.label.toLowerCase();
+  $("tenseTable").innerHTML="<table><thead><tr><th>Person</th><th>Form</th></tr></thead><tbody>"+
+    persons().map(function(pp,i){
+      var form=(state.dialect==="es-AR"&&pp.index===1&&tenseState.tense==="present")?
+        VOS_PRESENT[verb.inf]:verb.forms[tenseState.tense][pp.index];
+      var mark=i===tenseState.person?" style='font-weight:800'":"";
+      return "<tr"+mark+"><td lang='es'>"+esc(pp.label)+"</td><td lang='es'>"+esc(form)+"</td></tr>";
+    }).join("")+"</tbody></table>";
+  $("tensePattern").textContent=info.pattern+" "+verb.note;
+}
+(function initTense(){
+  $("verbSelect").innerHTML=VERBS.map(function(v,i){
+    return '<option value="'+i+'">'+esc(v.inf)+" — "+esc(v.en)+"</option>";
+  }).join("");
+})();
+$("verbSelect").addEventListener("change",function(){
+  tenseState.verb=Number(this.value); hideResult("tenseResult"); $("tenseInput").value="";
+  renderTenseQuestion(true);
+});
+$("tenseSelect").addEventListener("change",function(){
+  tenseState.tense=this.value; hideResult("tenseResult"); $("tenseInput").value="";
+  renderTenseQuestion(true);
+});
+$("tenseNext").addEventListener("click",function(){
+  hideResult("tenseResult"); $("tenseInput").value=""; renderTenseQuestion(true);
+  $("tenseInput").focus();
+});
+$("tenseRandom").addEventListener("click",function(){
+  tenseState.verb=Math.floor(Math.random()*VERBS.length);
+  var keys=Object.keys(TENSE_INFO);
+  tenseState.tense=keys[Math.floor(Math.random()*keys.length)];
+  hideResult("tenseResult"); $("tenseInput").value=""; renderTenseQuestion(true);
+});
+function accentFeedback(expected,given){
+  if(normalize(expected)===normalize(given)&&expected.toLowerCase()!==given.trim().toLowerCase())
+    return " Right word — just watch the written accent: <strong lang='es'>"+esc(expected)+"</strong>.";
+  return "";
+}
+function checkTense(given){
+  var expected=expectedForm();
+  var ok=acceptedForms().some(function(f){return normalize(f)===normalize(given);});
+  var verb=VERBS[tenseState.verb], p=persons()[tenseState.person];
+  var el=$("tenseResult");
+  if(ok){
+    el.innerHTML='<div class="score good">¡Correcto!</div><p class="feedback" lang="es"><strong>'+
+      esc(p.label)+" "+esc(expected)+"</strong> — "+esc(verb.inf)+", "+esc(TENSE_INFO[tenseState.tense].label.toLowerCase())+"."+
+      accentFeedback(expected,given)+'</p><p class="feedback small-print">'+esc(verb.note)+"</p>";
+    recordScore(100);
+  }else{
+    var near=similarity(expected,given);
+    el.innerHTML='<div class="score '+(near>=70?"ok":"low")+'">Not quite</div>'+
+      '<p class="feedback">You wrote “<span lang="es">'+esc(given)+'</span>”. The form is <strong lang="es">'+
+      esc(p.label)+" "+esc(expected)+'</strong>.'+accentFeedback(expected,given)+'</p>'+
+      '<p class="feedback small-print">'+esc(TENSE_INFO[tenseState.tense].pattern)+" "+esc(verb.note)+"</p>";
+    recordScore(near);
+  }
+  el.classList.add("show");
+  speak(p.label.split(" / ")[0]+" "+expected);
+}
+$("tenseCheck").addEventListener("click",function(){
+  var v=$("tenseInput").value.trim();
+  if(!v){ $("tenseInput").focus(); return; }
+  checkTense(v);
+});
+$("tenseInput").addEventListener("keydown",function(e){ if(e.key==="Enter") $("tenseCheck").click(); });
+$("tenseMic").addEventListener("click",function(){
+  listen(expectedForm(),$("tenseResult"),this,function(heard){
+    var word=normalize(heard).split(" ").pop();
+    $("tenseInput").value=word; checkTense(word);
+  });
+});
+
+/* ============ writing ============ */
+var writeState={type:"Complete the sentence",index:0};
+function writePrompt(){ return WRITE_PROMPTS[writeState.type][writeState.index]; }
+function renderWrite(){
+  chipRow($("writeChips"),Object.keys(WRITE_PROMPTS),writeState.type,function(t){
+    writeState.type=t; writeState.index=0; hideResult("writeResult");
+    $("writeInput").value=""; renderWrite();
+  });
+  var p=writePrompt();
+  $("writeCounter").textContent=writeState.type+" · prompt "+(writeState.index+1)+" of "+WRITE_PROMPTS[writeState.type].length;
+  $("writePrompt").textContent=p.q;
+  $("writeHint").textContent=p.hint||"";
+}
+function accentDifferences(expected,given){
+  var eWords=expected.replace(/[¿¡?!.,;:]/g,"").split(/\s+/);
+  var gWords=given.replace(/[¿¡?!.,;:]/g,"").split(/\s+/);
+  var diffs=[];
+  eWords.forEach(function(w,i){
+    var g=gWords[i];
+    if(g&&normalize(w)===normalize(g)&&w.toLowerCase()!==g.toLowerCase())
+      diffs.push("“"+g+"” → “"+w+"”");
+  });
+  return diffs;
+}
+$("writeCheck").addEventListener("click",function(){
+  var given=$("writeInput").value.trim();
+  var el=$("writeResult");
+  if(!given){ $("writeInput").focus(); return; }
+  var p=writePrompt();
+  if(p.open){
+    var words=normalize(given).split(" ").filter(Boolean);
+    var timeWords=["hoy","ayer","manana","temprano","despues","luego","siempre","domingo","domingos","semana","ano"];
+    var connectors=["y","pero","porque","despues","entonces","tambien","con"];
+    var hasTime=words.some(function(w){return timeWords.indexOf(w)>=0;});
+    var hasConn=words.some(function(w){return connectors.indexOf(w)>=0;});
+    var tips=[];
+    if(words.length<10) tips.push("add a little more — aim for two or three full sentences");
+    if(!hasTime) tips.push("add a time word (hoy, mañana, después, los domingos…)");
+    if(!hasConn) tips.push("join ideas with y, pero, or porque");
+    el.innerHTML='<div class="score '+(tips.length?"ok":"good")+'">'+
+      (tips.length?"Good start":"¡Muy bien!")+'</div>'+
+      '<p class="feedback">You wrote '+words.length+' words.'+
+      (tips.length?" Next step: "+tips.join("; ")+".":" That reads like real Spanish — time words, connectors, full sentences.")+
+      '</p><p class="feedback">One way to say it: <strong lang="es">'+esc(renderText(p.model))+"</strong></p>"+
+      '<p class="feedback small-print">Open writing has many right answers — compare yours with the model, then hear it aloud and read yours back.</p>';
+    el.classList.add("show");
+    recordScore(tips.length?75:95);
+    return;
+  }
+  var best=null,bestScore=-1;
+  p.answers.forEach(function(a){
+    var s=similarity(renderText(a),given);
+    if(s>bestScore){bestScore=s;best=renderText(a);}
+  });
+  var exact=normalize(best)===normalize(given);
+  var diffs=accentDifferences(best,given);
+  var cls=bestScore>=90?"good":(bestScore>=65?"ok":"low");
+  el.innerHTML='<div class="score '+cls+'">'+bestScore+'% close</div>'+
+    '<p class="feedback">'+(exact?
+      "¡Correcto! That is right."+(diffs.length?" Accent check: "+esc(diffs.join(", "))+" — accents don’t fail you here, but they matter in real writing.":" Accents and all."):
+      scoreMessage(bestScore))+'</p>'+
+    '<p class="wordmark" lang="es">'+markWords(best,given)+'</p>'+
+    '<p class="feedback">Model answer: <strong lang="es">'+esc(best)+'</strong>'+
+    (p.answers.length>1?' <span class="small-print">(other wordings can also be right)</span>':"")+"</p>";
+  el.classList.add("show");
+  recordScore(bestScore);
+});
+$("writeHearModel").addEventListener("click",function(){ speak(writePrompt().model); });
+function writeStep(d){
+  var n=WRITE_PROMPTS[writeState.type].length;
+  writeState.index=(writeState.index+d+n)%n;
+  hideResult("writeResult"); $("writeInput").value=""; renderWrite();
+}
+$("writeNext").addEventListener("click",function(){ writeStep(1); });
+$("writePrev").addEventListener("click",function(){ writeStep(-1); });
+
+/* ============ my phrases ============ */
+function savePhrases(){ storeSet("sp_phrases",state.phrases); renderStats(); }
+function addPhrase(es,en){
+  es=es.trim(); en=(en||"").trim();
+  var el=$("myFormResult");
+  if(!es){ $("myEs").focus(); return false; }
+  if(state.phrases.some(function(p){return normalize(p.es)===normalize(es);})){
+    el.innerHTML='<p class="feedback">That phrase is already in your list below.</p>';
+    el.classList.add("show"); return false;
+  }
+  state.phrases.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,7),es:es,en:en});
+  savePhrases(); renderMyList();
+  el.innerHTML='<p class="feedback"><strong>Saved.</strong> Find it below — hear it, say it back for a score, or practice writing it from memory.</p>';
+  el.classList.add("show");
+  return true;
+}
+$("myAdd").addEventListener("click",function(){
+  if(addPhrase($("myEs").value,$("myEn").value)){ $("myEs").value=""; $("myEn").value=""; }
+});
+$("myHearDraft").addEventListener("click",function(){
+  var v=$("myEs").value.trim();
+  if(v) speak(v); else $("myEs").focus();
+});
+function renderSuggestions(){
+  var wrap=$("mySuggestions"); wrap.innerHTML="";
+  SUGGESTIONS.forEach(function(s){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chip"; b.lang="es"; b.textContent="+ "+s.es;
+    b.addEventListener("click",function(){ addPhrase(s.es,s.en); });
+    wrap.appendChild(b);
+  });
+}
+function renderMyList(){
+  var wrap=$("myList");
+  if(!state.phrases.length){
+    wrap.innerHTML='<div class="empty">No phrases yet. Write your first sentence above — something you actually want to say — or tap a starter idea.</div>';
+    return;
+  }
+  wrap.innerHTML="";
+  state.phrases.forEach(function(p){
+    var card=document.createElement("div");
+    card.className="phrase-card";
+    card.innerHTML=
+      '<p class="es" lang="es">'+esc(p.es)+'</p>'+
+      (p.en?'<p class="en">'+esc(p.en)+'</p>':'<p class="en"> </p>')+
+      '<div class="row">'+
+        '<button type="button" class="small primary" data-act="hear">🔊 Hear it</button>'+
+        '<button type="button" class="small warm" data-act="say">🎤 Say it back</button>'+
+        '<button type="button" class="small" data-act="write">✍️ Write from memory</button>'+
+        '<button type="button" class="small ghost" data-act="delete">Delete</button>'+
+      '</div>'+
+      '<div class="write-zone" style="display:none;margin-top:14px">'+
+        '<label>Write it from memory'+(p.en?' — “'+esc(p.en)+'”':"")+'</label>'+
+        '<div class="row"><input type="text" class="grow" lang="es" autocomplete="off" placeholder="Escribe la frase…" />'+
+        '<button type="button" class="small primary" data-act="check-write">Check</button></div>'+
+      '</div>'+
+      '<div class="result" aria-live="polite"></div>';
+    var result=card.querySelector(".result");
+    var esEl=card.querySelector(".es");
+    var zone=card.querySelector(".write-zone");
+    var input=zone.querySelector("input");
+    card.querySelector('[data-act="hear"]').addEventListener("click",function(){ speak(p.es); });
+    card.querySelector('[data-act="say"]').addEventListener("click",function(){
+      listen(p.es,result,this);
+    });
+    card.querySelector('[data-act="write"]').addEventListener("click",function(){
+      var open=zone.style.display!=="none";
+      zone.style.display=open?"none":"block";
+      esEl.classList.toggle("blurred",!open);
+      this.textContent=open?"✍️ Write from memory":"👀 Show the phrase";
+      if(!open) input.focus();
+    });
+    function checkWrite(){
+      var v=input.value.trim();
+      if(!v){ input.focus(); return; }
+      esEl.classList.remove("blurred");
+      showScore(result,p.es,v);
+    }
+    card.querySelector('[data-act="check-write"]').addEventListener("click",checkWrite);
+    input.addEventListener("keydown",function(e){ if(e.key==="Enter") checkWrite(); });
+    card.querySelector('[data-act="delete"]').addEventListener("click",function(){
+      state.phrases=state.phrases.filter(function(x){return x.id!==p.id;});
+      savePhrases(); renderMyList();
+    });
+    wrap.appendChild(card);
+  });
+}
+
+/* ============ init ============ */
+renderStats();
+renderSuggestions();
+renderWrite();
+renderDialect(); /* renders speak, read, vocab, tenses, my phrases for the dialect */
+</script>
+</body>
+</html>
