@@ -24,3 +24,11 @@ The app compares what the browser heard with the target sentence, word
 by word, and shows a closeness percentage. It judges closeness, not
 perfection: background noise, microphone quality, and the browser's
 recognizer all affect the score. A human ear is still the final judge.
+
+## Progress tracking & reports (Dec 22, 2026)
+The Progress tab records every try: sessions, minutes, day streak,
+scores by mode, words mastered, and tense accuracy, with a 14-day chart.
+Weekly plain-language reports generate in-app (and automatically each
+week), downloadable as HTML and saveable to Google Drive once connected.
+Drive sync uses the drive.file scope: the app sees only files it creates
+in its own "Habla Conmigo" folder. Backup export/import JSON included.

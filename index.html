@@ -73,8 +73,8 @@
   th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
   td .mine{font-weight:750;color:var(--teal-dark)}
   td .others{color:var(--muted);font-size:.9rem;display:block}
-  nav.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 4px;padding:10px 0}
-  @media(min-width:720px){nav.tabs{grid-template-columns:repeat(6,1fr)}}
+  nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 4px;padding:10px 0}
+  @media(min-width:720px){nav.tabs{grid-template-columns:repeat(7,1fr)}}
   nav.tabs button{border-radius:14px;padding:10px 6px;font-size:.98rem;line-height:1.25}
   nav.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
   section.panel{display:none}
@@ -127,6 +127,10 @@
   .prompt-box .q{font-size:1.25rem;margin:0}
   .small-print{color:var(--muted);font-size:.92rem}
   footer{color:var(--muted);font-size:.92rem;padding:8px 2px 0}
+  .bar-row{display:grid;grid-template-columns:86px 1fr 44px;gap:10px;align-items:center;margin:6px 0}
+  .bar-track{background:var(--card2);border-radius:999px;height:16px;overflow:hidden}
+  .bar-fill{background:var(--teal);height:100%;border-radius:999px;min-width:2px}
+  .report-box{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -171,7 +175,7 @@
       <div class="stat"><b id="statBest">—</b><span>best score</span></div>
       <div class="stat"><b id="statPhrases">0</b><span>my phrases saved</span></div>
     </div>
-    <p class="small-print" style="margin:12px 0 0">Progress and your phrases save on this device only. <button type="button" class="small ghost" id="resetProgress" style="min-height:44px">Reset progress</button></p>
+    <p class="small-print" style="margin:12px 0 0">Progress and your phrases save on this device, and sync to your Google Drive once you connect it in the Progress tab. <button type="button" class="small ghost" id="resetProgress" style="min-height:44px">Reset progress</button></p>
   </div>
 
   <div class="note" id="micNote">
@@ -185,6 +189,7 @@
     <button type="button" role="tab" data-tab="tenses" aria-selected="false">⏳ Tenses</button>
     <button type="button" role="tab" data-tab="write" aria-selected="false">✍️ Write</button>
     <button type="button" role="tab" data-tab="mine" aria-selected="false">⭐ My Phrases</button>
+    <button type="button" role="tab" data-tab="progress" aria-selected="false">📈 Progress</button>
   </nav>
 
   <!-- SPEAK -->
@@ -367,8 +372,56 @@
     </div>
   </section>
 
+  <!-- PROGRESS -->
+  <section class="panel" id="panel-progress" role="tabpanel">
+    <div class="card">
+      <h2>Your progress</h2>
+      <p class="sub">Every try is recorded here: sessions, streaks, scores by mode, words mastered, and tense accuracy. Your data stays yours — on this device, and in your own Google Drive once you connect it. No account with us, no tracking.</p>
+      <div class="stats" aria-label="Progress summary">
+        <div class="stat"><b id="pgStreak">0</b><span>day streak</span></div>
+        <div class="stat"><b id="pgSessions">0</b><span>sessions</span></div>
+        <div class="stat"><b id="pgMinutes">0</b><span>minutes practiced</span></div>
+        <div class="stat"><b id="pgMastered">0</b><span>words mastered</span></div>
+      </div>
+      <h3>Last 14 days</h3>
+      <div id="pgDays"></div>
+      <h3>By mode</h3>
+      <div id="pgModes"></div>
+      <h3>Tense accuracy</h3>
+      <div id="pgTenses"></div>
+      <h3>Recent sessions</h3>
+      <div id="pgHistory"></div>
+    </div>
+    <div class="card">
+      <h2>Weekly report</h2>
+      <p class="sub">A plain-language report of your week: sessions, minutes, streak, scores, words mastered, tense accuracy, and new phrases. Generate one any time; a fresh one is also prepared automatically each week. Reports save to your Google Drive when connected, and you can download them here either way.</p>
+      <div class="row">
+        <button type="button" class="primary" id="pgReportBtn">📄 Generate this week's report</button>
+        <button type="button" id="pgReportDownload" disabled>⬇️ Download report</button>
+        <button type="button" id="pgReportDrive" disabled>☁️ Save report to Drive</button>
+      </div>
+      <div id="pgReportBox"></div>
+    </div>
+    <div class="card">
+      <h2>Google Drive sync</h2>
+      <p class="sub" id="driveStatus">Not connected yet. Connecting saves your progress and phrases to a “Habla Conmigo” folder in your own Google Drive, so they survive a new phone and follow you between devices. The app can only see files it creates — nothing else in your Drive.</p>
+      <div class="row">
+        <button type="button" class="primary" id="driveConnect">Connect Google Drive</button>
+        <button type="button" id="driveSync" disabled>Sync now</button>
+        <button type="button" id="driveDisconnect" disabled>Disconnect</button>
+      </div>
+      <h3>Backup without Drive</h3>
+      <p class="sub">Download a backup file, or restore one on a new device.</p>
+      <div class="row">
+        <button type="button" id="pgExport">⬇️ Download backup</button>
+        <label class="small-print" style="margin:0">Restore: <input type="file" id="pgImport" accept="application/json" /></label>
+      </div>
+      <div class="result" id="driveResult" aria-live="polite"></div>
+    </div>
+  </section>
+
   <footer>
-    <p>Voices come from your device, so the exact accent you hear depends on which Spanish voices are installed — the dialect selector picks the closest match and swaps the regional words either way. Everything here is free, with no account and nothing sent anywhere except what your browser&rsquo;s own speech recognition does when you use the microphone.</p>
+    <p>Voices come from your device, so the exact accent you hear depends on which Spanish voices are installed — the dialect selector picks the closest match and swaps the regional words either way. Everything here is free. Your progress and phrases live on this device and, once you connect it, in your own Google Drive — nowhere else. The only other thing that leaves the device is what your browser&rsquo;s own speech recognition does when you use the microphone.</p>
   </footer>
 </div>
 
@@ -413,7 +466,9 @@ var state = {
   dialect: storeGet("sp_dialect","es-MX"),
   rate: 0.92,
   progress: storeGet("sp_progress",{attempts:0,total:0,best:0}),
-  phrases: storeGet("sp_phrases",[])
+  phrases: storeGet("sp_phrases",[]),
+  history: storeGet("sp_history",[]),
+  vocabMastery: storeGet("sp_vocab_mastery",{})
 };
 if(!DIALECTS[state.dialect]) state.dialect = "es-MX";
 function dialect(){ return DIALECTS[state.dialect]; }
@@ -490,12 +545,32 @@ function scoreMessage(score){
   if(score>=50) return "Getting there. Hear it once more, then repeat in smaller pieces.";
   return "Keep going — listen again and repeat just the first half, then the whole sentence.";
 }
-function recordScore(score){
+var MODE_LABELS={speak:"Speak & Repeat",read:"Reading Aloud",vocab:"Vocabulary",tenses:"Tenses",write:"Write",mine:"My Phrases"};
+function activeMode(){
+  var el=document.querySelector("section.panel.active");
+  return el?el.id.replace("panel-",""):"speak";
+}
+function recordScore(score,meta){
+  meta=meta||{};
   state.progress.attempts++;
   state.progress.total+=score;
   if(score>state.progress.best) state.progress.best=score;
   storeSet("sp_progress",state.progress);
+  var entry={ts:Date.now(),mode:meta.mode||activeMode(),dialect:state.dialect,score:score};
+  if(meta.tense) entry.tense=meta.tense;
+  if(meta.item) entry.item=meta.item;
+  state.history.push(entry);
+  if(state.history.length>3000) state.history=state.history.slice(-3000);
+  storeSet("sp_history",state.history);
+  if(entry.mode==="vocab"&&meta.item){
+    var key=normalize(meta.item), rec=state.vocabMastery[key]||{word:meta.item,tries:0,best:0};
+    rec.tries++; if(score>rec.best) rec.best=score; rec.word=meta.item;
+    state.vocabMastery[key]=rec;
+    storeSet("sp_vocab_mastery",state.vocabMastery);
+  }
   renderStats();
+  if(typeof renderProgress==="function") renderProgress();
+  if(typeof driveMarkDirty==="function") driveMarkDirty();
 }
 function showScore(el,target,heard,opts){
   opts=opts||{};
@@ -508,7 +583,7 @@ function showScore(el,target,heard,opts){
     '<p class="feedback">'+scoreMessage(score)+
     ' <span class="small-print">Green words landed; dotted words to work on. Accents and punctuation don’t count against you.</span></p>';
   el.classList.add("show");
-  if(opts.record!==false) recordScore(score);
+  if(opts.record!==false) recordScore(score,opts);
   return score;
 }
 
@@ -871,7 +946,11 @@ function renderStats(){
 }
 $("resetProgress").addEventListener("click",function(){
   state.progress={attempts:0,total:0,best:0};
-  storeSet("sp_progress",state.progress); renderStats();
+  state.history=[]; state.vocabMastery={};
+  storeSet("sp_progress",state.progress);
+  storeSet("sp_history",state.history);
+  storeSet("sp_vocab_mastery",state.vocabMastery);
+  renderStats(); renderProgress();
 });
 function chipRow(el,items,current,onPick){
   el.innerHTML="";
@@ -938,7 +1017,8 @@ document.querySelectorAll("nav.tabs button").forEach(function(btn){
     document.querySelectorAll("section.panel").forEach(function(p){
       p.classList.toggle("active",p.id==="panel-"+btn.getAttribute("data-tab"));
     });
-    btn.closest("nav.tabs").scrollIntoView({block:"start"});
+    if(btn.getAttribute("data-tab")==="progress") renderProgress();
+    var nav=btn.closest("nav.tabs"); if(nav&&nav.scrollIntoView) nav.scrollIntoView({block:"start"});
   });
 });
 
@@ -1103,7 +1183,7 @@ $("vocabHear").addEventListener("click",function(){
 });
 function checkVocabQuiz(heard){
   var item=vocabItem();
-  var score=showScore($("vocabQuizResult"),item.es,heard);
+  var score=showScore($("vocabQuizResult"),item.es,heard,{mode:"vocab",item:item.es});
   if(score>=85) speak(item.es);
 }
 $("vocabQuizCheck").addEventListener("click",function(){
@@ -1209,14 +1289,14 @@ function checkTense(given){
     el.innerHTML='<div class="score good">¡Correcto!</div><p class="feedback" lang="es"><strong>'+
       esc(p.label)+" "+esc(expected)+"</strong> — "+esc(verb.inf)+", "+esc(TENSE_INFO[tenseState.tense].label.toLowerCase())+"."+
       accentFeedback(expected,given)+'</p><p class="feedback small-print">'+esc(verb.note)+"</p>";
-    recordScore(100);
+    recordScore(100,{mode:"tenses",tense:tenseState.tense,item:verb.inf});
   }else{
     var near=similarity(expected,given);
     el.innerHTML='<div class="score '+(near>=70?"ok":"low")+'">Not quite</div>'+
       '<p class="feedback">You wrote “<span lang="es">'+esc(given)+'</span>”. The form is <strong lang="es">'+
       esc(p.label)+" "+esc(expected)+'</strong>.'+accentFeedback(expected,given)+'</p>'+
       '<p class="feedback small-print">'+esc(TENSE_INFO[tenseState.tense].pattern)+" "+esc(verb.note)+"</p>";
-    recordScore(near);
+    recordScore(near,{mode:"tenses",tense:tenseState.tense,item:verb.inf});
   }
   el.classList.add("show");
   speak(p.label.split(" / ")[0]+" "+expected);
@@ -1280,7 +1360,7 @@ $("writeCheck").addEventListener("click",function(){
       '</p><p class="feedback">One way to say it: <strong lang="es">'+esc(renderText(p.model))+"</strong></p>"+
       '<p class="feedback small-print">Open writing has many right answers — compare yours with the model, then hear it aloud and read yours back.</p>';
     el.classList.add("show");
-    recordScore(tips.length?75:95);
+    recordScore(tips.length?75:95,{mode:"write"});
     return;
   }
   var best=null,bestScore=-1;
@@ -1299,7 +1379,7 @@ $("writeCheck").addEventListener("click",function(){
     '<p class="feedback">Model answer: <strong lang="es">'+esc(best)+'</strong>'+
     (p.answers.length>1?' <span class="small-print">(other wordings can also be right)</span>':"")+"</p>";
   el.classList.add("show");
-  recordScore(bestScore);
+  recordScore(bestScore,{mode:"write"});
 });
 $("writeHearModel").addEventListener("click",function(){ speak(writePrompt().model); });
 function writeStep(d){
@@ -1386,7 +1466,7 @@ function renderMyList(){
       var v=input.value.trim();
       if(!v){ input.focus(); return; }
       esEl.classList.remove("blurred");
-      showScore(result,p.es,v);
+      showScore(result,p.es,v,{mode:"mine",item:p.es});
     }
     card.querySelector('[data-act="check-write"]').addEventListener("click",checkWrite);
     input.addEventListener("keydown",function(e){ if(e.key==="Enter") checkWrite(); });
@@ -1398,8 +1478,292 @@ function renderMyList(){
   });
 }
 
+/* ============ progress tracking, reports & Drive sync ============ */
+function dayKey(ts){ var d=new Date(ts); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function sessionsOf(hist){
+  var sorted=hist.slice().sort(function(a,b){return a.ts-b.ts;}), out=[], cur=null;
+  sorted.forEach(function(e){
+    if(!cur||e.ts-cur.end>30*60*1000){ cur={start:e.ts,end:e.ts,items:0,total:0,modes:{}}; out.push(cur); }
+    cur.end=e.ts; cur.items++; cur.total+=e.score; cur.modes[e.mode]=(cur.modes[e.mode]||0)+1;
+  });
+  out.forEach(function(s){ s.minutes=Math.max(1,Math.round((s.end-s.start)/60000)+1); s.avg=Math.round(s.total/s.items); });
+  return out;
+}
+function streakOf(hist){
+  var days={}; hist.forEach(function(e){ days[dayKey(e.ts)]=true; });
+  var streak=0, d=new Date();
+  if(!days[dayKey(d.getTime())]) d.setDate(d.getDate()-1);
+  while(days[dayKey(d.getTime())]){ streak++; d.setDate(d.getDate()-1); }
+  return streak;
+}
+function masteredCount(){
+  return Object.keys(state.vocabMastery).filter(function(k){return state.vocabMastery[k].best>=90;}).length;
+}
+function fmtDate(ts){ return new Date(ts).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); }
+function renderProgress(){
+  var hist=state.history, sess=sessionsOf(hist);
+  $("pgStreak").textContent=streakOf(hist);
+  $("pgSessions").textContent=sess.length;
+  $("pgMinutes").textContent=sess.reduce(function(a,s){return a+s.minutes;},0);
+  $("pgMastered").textContent=masteredCount();
+  /* last 14 days */
+  var byDay={}; hist.forEach(function(e){ var k=dayKey(e.ts); byDay[k]=(byDay[k]||0)+1; });
+  var days=[], max=1;
+  for(var i=13;i>=0;i--){ var d=new Date(); d.setDate(d.getDate()-i);
+    var c=byDay[dayKey(d.getTime())]||0; if(c>max)max=c;
+    days.push({label:d.toLocaleDateString(undefined,{weekday:"short"})+" "+d.getDate(),count:c}); }
+  $("pgDays").innerHTML=days.map(function(d){
+    return '<div class="bar-row"><span>'+esc(d.label)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(100*d.count/max)+'%"></div></div><span>'+d.count+'</span></div>';
+  }).join("");
+  /* by mode */
+  var modes={}; hist.forEach(function(e){ var m=modes[e.mode]||(modes[e.mode]={n:0,total:0}); m.n++; m.total+=e.score; });
+  var modeRows=Object.keys(MODE_LABELS).filter(function(k){return modes[k];}).map(function(k){
+    return "<tr><td>"+MODE_LABELS[k]+"</td><td>"+modes[k].n+"</td><td>"+Math.round(modes[k].total/modes[k].n)+"%</td></tr>";
+  }).join("");
+  $("pgModes").innerHTML=modeRows?'<table><thead><tr><th>Mode</th><th>Tries</th><th>Average</th></tr></thead><tbody>'+modeRows+"</tbody></table>"
+    :'<p class="small-print">No practice recorded yet. Your first try in any mode starts the record.</p>';
+  /* tenses */
+  var tenses={}; hist.forEach(function(e){ if(!e.tense)return; var t=tenses[e.tense]||(tenses[e.tense]={n:0,total:0}); t.n++; t.total+=e.score; });
+  var tenseRows=Object.keys(TENSE_INFO).filter(function(k){return tenses[k];}).map(function(k){
+    return "<tr><td>"+esc(TENSE_INFO[k].label)+"</td><td>"+tenses[k].n+"</td><td>"+Math.round(tenses[k].total/tenses[k].n)+"%</td></tr>";
+  }).join("");
+  $("pgTenses").innerHTML=tenseRows?'<table><thead><tr><th>Tense</th><th>Tries</th><th>Accuracy</th></tr></thead><tbody>'+tenseRows+"</tbody></table>"
+    :'<p class="small-print">No tense drills yet.</p>';
+  /* recent sessions */
+  var recent=sess.slice(-10).reverse();
+  $("pgHistory").innerHTML=recent.length?'<table><thead><tr><th>Date</th><th>Modes</th><th>Tries</th><th>Minutes</th><th>Average</th></tr></thead><tbody>'+
+    recent.map(function(s){
+      var ms=Object.keys(s.modes).map(function(k){return MODE_LABELS[k]||k;}).join(", ");
+      return "<tr><td>"+fmtDate(s.start)+"</td><td>"+esc(ms)+"</td><td>"+s.items+"</td><td>"+s.minutes+"</td><td>"+s.avg+"%</td></tr>";
+    }).join("")+"</tbody></table>"
+    :'<p class="small-print">Nothing here yet — poco a poco. One short session today starts your streak.</p>';
+}
+
+/* ---- weekly report ---- */
+var lastReportHtml="", lastReportName="";
+function buildWeeklyReport(){
+  var now=Date.now(), weekAgo=now-7*24*60*60*1000;
+  var hist=state.history.filter(function(e){return e.ts>=weekAgo;});
+  var sess=sessionsOf(hist);
+  var minutes=sess.reduce(function(a,s){return a+s.minutes;},0);
+  var avg=hist.length?Math.round(hist.reduce(function(a,e){return a+e.score;},0)/hist.length):0;
+  var modes={}; hist.forEach(function(e){ var m=modes[e.mode]||(modes[e.mode]={n:0,total:0}); m.n++; m.total+=e.score; });
+  var modeLines=Object.keys(MODE_LABELS).filter(function(k){return modes[k];}).map(function(k){
+    return "<li><strong>"+MODE_LABELS[k]+":</strong> "+modes[k].n+" tries, "+Math.round(modes[k].total/modes[k].n)+"% average</li>";
+  }).join("");
+  var tenses={}; hist.forEach(function(e){ if(!e.tense)return; var t=tenses[e.tense]||(tenses[e.tense]={n:0,total:0}); t.n++; t.total+=e.score; });
+  var tenseLines=Object.keys(TENSE_INFO).filter(function(k){return tenses[k];}).map(function(k){
+    return "<li><strong>"+esc(TENSE_INFO[k].label)+":</strong> "+Math.round(tenses[k].total/tenses[k].n)+"% over "+tenses[k].n+" tries</li>";
+  }).join("");
+  var newPhrases=state.phrases.filter(function(p){ var t=parseInt(String(p.id).split("-")[0],10); return t&&t>=weekAgo; }).length;
+  var encouragement=!hist.length?"A quiet week. That happens. One five-minute session restarts the streak — poco a poco.":
+    avg>=85?"Strong week. Your Spanish is landing cleanly — keep the streak alive.":
+    avg>=65?"Real progress this week. The dotted words are getting fewer.":
+    "You showed up and practiced. That is the whole secret — keep going, poco a poco.";
+  var body="<h1>Habla Conmigo — weekly progress report</h1>"+
+    "<p>Week ending "+fmtDate(now)+" · Dialect: "+esc(dialect().name)+"</p>"+
+    "<p>"+encouragement+"</p><ul>"+
+    "<li><strong>Sessions:</strong> "+sess.length+"</li>"+
+    "<li><strong>Minutes practiced:</strong> "+minutes+"</li>"+
+    "<li><strong>Day streak:</strong> "+streakOf(state.history)+"</li>"+
+    "<li><strong>Tries this week:</strong> "+hist.length+(hist.length?" · average closeness "+avg+"%":"")+"</li>"+
+    "<li><strong>Words mastered (all time):</strong> "+masteredCount()+"</li>"+
+    "<li><strong>New phrases added:</strong> "+newPhrases+" · "+state.phrases.length+" saved in total</li></ul>"+
+    (modeLines?"<h2>By mode</h2><ul>"+modeLines+"</ul>":"")+
+    (tenseLines?"<h2>Tense accuracy</h2><ul>"+tenseLines+"</ul>":"")+
+    "<p>Keep going. A little Spanish every day beats a lot once in a while.</p>";
+  lastReportHtml="<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"/>"+
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>"+
+    "<title>Habla Conmigo weekly report — "+fmtDate(now)+"</title>"+
+    "<style>body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;line-height:1.55;color:#17312e}h1{font-family:Georgia,serif}li{margin:4px 0}</style></head><body>"+body+"</body></html>";
+  var d=new Date(now);
+  lastReportName="HablaConmigo-Report-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".html";
+  storeSet("sp_last_report",now);
+  return body;
+}
+$("pgReportBtn").addEventListener("click",function(){
+  var body=buildWeeklyReport();
+  $("pgReportBox").innerHTML='<div class="report-box">'+body+"</div>";
+  $("pgReportDownload").disabled=false;
+  $("pgReportDrive").disabled=!drive.connected;
+});
+$("pgReportDownload").addEventListener("click",function(){
+  downloadFile(lastReportName,lastReportHtml,"text/html");
+});
+function downloadFile(name,content,type){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:type}));
+  a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
+
+/* ---- backup export / import ---- */
+function backupData(){
+  return {app:"habla-conmigo",version:1,exportedAt:new Date().toISOString(),
+    dialect:state.dialect,progress:state.progress,phrases:state.phrases,
+    history:state.history,vocabMastery:state.vocabMastery};
+}
+function mergeBackup(data){
+  if(!data||data.app!=="habla-conmigo") throw new Error("That file is not a Habla Conmigo backup.");
+  var seen={}; state.history.forEach(function(e){ seen[e.ts+"|"+e.mode+"|"+e.score]=true; });
+  (data.history||[]).forEach(function(e){ var k=e.ts+"|"+e.mode+"|"+e.score; if(!seen[k]){ state.history.push(e); seen[k]=true; } });
+  state.history.sort(function(a,b){return a.ts-b.ts;});
+  var have={}; state.phrases.forEach(function(p){ have[normalize(p.es)]=true; });
+  (data.phrases||[]).forEach(function(p){ if(!have[normalize(p.es)]){ state.phrases.push(p); have[normalize(p.es)]=true; } });
+  var vm=data.vocabMastery||{};
+  Object.keys(vm).forEach(function(k){ var cur=state.vocabMastery[k];
+    if(!cur||vm[k].best>cur.best) state.vocabMastery[k]=vm[k]; });
+  state.progress={attempts:state.history.length,
+    total:state.history.reduce(function(a,e){return a+e.score;},0),
+    best:state.history.reduce(function(a,e){return Math.max(a,e.score);},0)};
+  storeSet("sp_history",state.history); storeSet("sp_phrases",state.phrases);
+  storeSet("sp_vocab_mastery",state.vocabMastery); storeSet("sp_progress",state.progress);
+  renderStats(); renderProgress(); renderMyList();
+}
+$("pgExport").addEventListener("click",function(){
+  downloadFile("habla-conmigo-backup.json",JSON.stringify(backupData(),null,2),"application/json");
+});
+$("pgImport").addEventListener("change",function(){
+  var f=this.files[0]; if(!f) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{ mergeBackup(JSON.parse(reader.result)); driveMessage("Backup restored and merged with what was already here."); }
+    catch(e){ driveMessage("Could not restore that file: "+e.message); }
+  };
+  reader.readAsText(f);
+});
+
+/* ---- Google Drive sync (drive.file: app sees only files it creates) ---- */
+/* One-time setup: paste this app's Google OAuth web client ID here.
+   Until then the Connect button explains the setup instead of failing. */
+var GOOGLE_CLIENT_ID = "";
+var drive={connected:false,token:null,email:null,folderId:storeGet("sp_drive_folder",null),dirty:false,syncing:false};
+function driveMessage(msg){
+  var el=$("driveResult"); el.innerHTML='<p class="feedback">'+esc(msg)+"</p>"; el.classList.add("show");
+}
+function driveMarkDirty(){ drive.dirty=true; }
+function loadGsi(){
+  return new Promise(function(resolve,reject){
+    if(window.google&&google.accounts&&google.accounts.oauth2) return resolve();
+    var s=document.createElement("script");
+    s.src="https://accounts.google.com/gsi/client"; s.async=true;
+    s.onload=resolve; s.onerror=function(){ reject(new Error("Could not load Google sign-in.")); };
+    document.head.appendChild(s);
+  });
+}
+function requestToken(interactive){
+  return loadGsi().then(function(){
+    return new Promise(function(resolve,reject){
+      var client=google.accounts.oauth2.initTokenClient({
+        client_id:GOOGLE_CLIENT_ID,
+        scope:"https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email openid",
+        callback:function(resp){ resp&&resp.access_token?resolve(resp.access_token):reject(new Error("Sign-in was not completed.")); },
+        error_callback:function(err){ reject(new Error((err&&err.message)||"Sign-in was cancelled.")); }
+      });
+      client.requestAccessToken({prompt:interactive?"select_account":""});
+    });
+  });
+}
+function driveFetch(path,opts){
+  opts=opts||{}; opts.headers=Object.assign({Authorization:"Bearer "+drive.token},opts.headers||{});
+  return fetch("https://www.googleapis.com"+path,opts).then(function(r){
+    if(!r.ok) throw new Error("Drive request failed ("+r.status+").");
+    return r;
+  });
+}
+function findOrCreateFolder(){
+  if(drive.folderId) return Promise.resolve(drive.folderId);
+  var q=encodeURIComponent("name='Habla Conmigo' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  return driveFetch("/drive/v3/files?q="+q+"&fields=files(id,name)").then(function(r){return r.json();})
+  .then(function(data){
+    if(data.files&&data.files.length){ drive.folderId=data.files[0].id; storeSet("sp_drive_folder",drive.folderId); return drive.folderId; }
+    return driveFetch("/drive/v3/files",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name:"Habla Conmigo",mimeType:"application/vnd.google-apps.folder"})})
+    .then(function(r){return r.json();})
+    .then(function(f){ drive.folderId=f.id; storeSet("sp_drive_folder",drive.folderId); return drive.folderId; });
+  });
+}
+function uploadToDrive(name,content,mime){
+  return findOrCreateFolder().then(function(folderId){
+    var q=encodeURIComponent("name='"+name.replace(/'/g,"\\'")+"' and '"+folderId+"' in parents and trashed=false");
+    return driveFetch("/drive/v3/files?q="+q+"&fields=files(id)").then(function(r){return r.json();})
+    .then(function(data){
+      var boundary="habla"+Date.now();
+      var meta={name:name,mimeType:mime};
+      if(!(data.files&&data.files.length)) meta.parents=[folderId];
+      var body="--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+
+        "\r\n--"+boundary+"\r\nContent-Type: "+mime+"\r\n\r\n"+content+"\r\n--"+boundary+"--";
+      var url=data.files&&data.files.length?
+        "/upload/drive/v3/files/"+data.files[0].id+"?uploadType=multipart":
+        "/upload/drive/v3/files?uploadType=multipart";
+      return driveFetch(url,{method:data.files&&data.files.length?"PATCH":"POST",
+        headers:{"Content-Type":"multipart/related; boundary="+boundary},body:body});
+    });
+  });
+}
+function downloadFromDrive(name){
+  return findOrCreateFolder().then(function(folderId){
+    var q=encodeURIComponent("name='"+name+"' and '"+folderId+"' in parents and trashed=false");
+    return driveFetch("/drive/v3/files?q="+q+"&fields=files(id)").then(function(r){return r.json();})
+    .then(function(data){
+      if(!(data.files&&data.files.length)) return null;
+      return driveFetch("/drive/v3/files/"+data.files[0].id+"?alt=media").then(function(r){return r.text();});
+    });
+  });
+}
+function driveSyncNow(){
+  if(!drive.connected||drive.syncing) return Promise.resolve();
+  drive.syncing=true;
+  return downloadFromDrive("habla-conmigo-progress.json")
+  .then(function(text){ if(text){ try{ mergeBackup(JSON.parse(text)); }catch(e){} } })
+  .then(function(){ return uploadToDrive("habla-conmigo-progress.json",JSON.stringify(backupData(),null,2),"application/json"); })
+  .then(function(){ drive.dirty=false; driveMessage("Synced to your Google Drive “Habla Conmigo” folder"+(drive.email?" ("+drive.email+")":"")+"."); })
+  .catch(function(e){ driveMessage("Sync did not finish: "+e.message+" Your progress is still safe on this device."); })
+  .then(function(){ drive.syncing=false; });
+}
+$("driveConnect").addEventListener("click",function(){
+  if(!GOOGLE_CLIENT_ID){
+    driveMessage("Drive connect needs a one-time setup first: this app's Google sign-in ID has not been added yet. Tracking and reports work fully on this device meanwhile, and the backup download above keeps your data portable.");
+    return;
+  }
+  requestToken(true).then(function(token){
+    drive.token=token;
+    return fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+token}})
+      .then(function(r){return r.json();}).catch(function(){return {};});
+  }).then(function(info){
+    drive.email=info.email||null; drive.connected=true;
+    $("driveStatus").textContent="Connected"+(drive.email?" as "+drive.email:"")+". Progress and phrases sync to the “Habla Conmigo” folder in your Google Drive.";
+    $("driveSync").disabled=false; $("driveDisconnect").disabled=false;
+    $("pgReportDrive").disabled=!lastReportHtml;
+    return driveSyncNow();
+  }).catch(function(e){ driveMessage(e.message); });
+});
+$("driveSync").addEventListener("click",driveSyncNow);
+$("driveDisconnect").addEventListener("click",function(){
+  if(drive.token&&window.google&&google.accounts.oauth2) google.accounts.oauth2.revoke(drive.token,function(){});
+  drive.connected=false; drive.token=null; drive.email=null;
+  $("driveStatus").textContent="Disconnected. Your progress stays on this device, and the copy already in your Drive stays yours.";
+  $("driveSync").disabled=true; $("driveDisconnect").disabled=true; $("pgReportDrive").disabled=true;
+});
+$("pgReportDrive").addEventListener("click",function(){
+  if(!lastReportHtml) return;
+  uploadToDrive(lastReportName,lastReportHtml,"text/html")
+    .then(function(){ driveMessage("Report saved to your Drive “Habla Conmigo” folder as "+lastReportName+"."); })
+    .catch(function(e){ driveMessage("Report save did not finish: "+e.message); });
+});
+/* auto weekly report: prepare one if a week has passed */
+(function(){
+  var last=storeGet("sp_last_report",0);
+  if(state.history.length&&Date.now()-last>7*24*60*60*1000){
+    var body=buildWeeklyReport();
+    $("pgReportBox").innerHTML='<div class="report-box"><p class="small-print">Your weekly report is ready:</p>'+body+"</div>";
+    $("pgReportDownload").disabled=false;
+  }
+})();
+
 /* ============ init ============ */
 renderStats();
+renderProgress();
 renderSuggestions();
 renderWrite();
 renderDialect(); /* renders speak, read, vocab, tenses, my phrases for the dialect */
