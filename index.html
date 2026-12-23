@@ -1636,7 +1636,7 @@ $("pgImport").addEventListener("change",function(){
 /* ---- Google Drive sync (drive.file: app sees only files it creates) ---- */
 /* One-time setup: paste this app's Google OAuth web client ID here.
    Until then the Connect button explains the setup instead of failing. */
-var GOOGLE_CLIENT_ID = "";
+var GOOGLE_CLIENT_ID = "598516995737-9cnub50m1lsepvk9q1oqvu72n3le8vgv.apps.googleusercontent.com";
 var drive={connected:false,token:null,email:null,folderId:storeGet("sp_drive_folder",null),dirty:false,syncing:false};
 function driveMessage(msg){
   var el=$("driveResult"); el.innerHTML='<p class="feedback">'+esc(msg)+"</p>"; el.classList.add("show");
