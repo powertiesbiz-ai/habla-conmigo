@@ -315,12 +315,12 @@
         <div>
           <label for="tenseSelect">Tense</label>
           <select id="tenseSelect">
-            <option value="present">Present — I speak, I am speaking</option>
-            <option value="preterite">Preterite — I spoke (done, one time)</option>
-            <option value="imperfect">Imperfect — I used to speak / was speaking</option>
-            <option value="future">Future — I will speak</option>
-            <option value="conditional">Conditional — I would speak</option>
-            <option value="subjunctive">Present subjunctive — that I speak (wishes, hopes)</option>
+            <option value="present">Present — today, normally (hablo, hablas, habla…)</option>
+            <option value="preterite">Preterite — yesterday, one finished time (hablé, hablaste, habló…)</option>
+            <option value="imperfect">Imperfect — used to / was doing (hablaba, hablabas…)</option>
+            <option value="future">Future — tomorrow, next year (hablaré, hablarás, hablará…)</option>
+            <option value="conditional">Conditional — would (hablaría, hablarías, hablaría…)</option>
+            <option value="subjunctive">Present subjunctive — wishes, hopes (hable, hables, hable…)</option>
           </select>
         </div>
       </div>
@@ -328,8 +328,9 @@
       <div class="prompt-box">
         <p class="counter" style="margin:0" id="tenseFrame"></p>
         <p class="q" id="tenseQuestion"></p>
+        <p class="q" id="tenseWho" style="font-size:1.35em"></p>
       </div>
-      <label for="tenseInput">Your answer (just the verb form)</label>
+      <label for="tenseInput" id="tenseAnswerLabel">Your answer (just the verb form)</label>
       <div class="accent-bar" data-accent-for="tenseInput" aria-label="Accented letters"></div>
       <div class="row">
         <input type="text" id="tenseInput" class="grow" lang="es" autocomplete="off" placeholder="Escribe la forma…" />
@@ -1401,13 +1402,13 @@ $("vocabQuizMic").addEventListener("click",function(){
 var tenseState={verb:0,tense:"present",person:0};
 function persons(){
   var base=[
-    {label:"yo",index:0},
-    {label:state.dialect==="es-AR"?"vos":"tú",index:1},
-    {label:"él / ella / usted",index:2},
-    {label:"nosotros / nosotras",index:3}];
-  if(state.dialect==="es-ES") base.push({label:"vosotros / vosotras",index:4});
-  else base.push({label:"ustedes",index:5});
-  base.push({label:"ellos / ellas",index:5});
+    {label:"yo",en:"I",index:0},
+    {label:state.dialect==="es-AR"?"vos":"tú",en:"you (familiar)",index:1},
+    {label:"él / ella / usted",en:"he / she / you-formal",index:2},
+    {label:"nosotros / nosotras",en:"we",index:3}];
+  if(state.dialect==="es-ES") base.push({label:"vosotros / vosotras",en:"you-all (Spain)",index:4});
+  else base.push({label:"ustedes",en:"you-all",index:5});
+  base.push({label:"ellos / ellas",en:"they",index:5});
   return base;
 }
 function expectedForm(){
@@ -1435,7 +1436,9 @@ function renderTenseQuestion(newPerson){
   $("tenseSelect").value=tenseState.tense;
   $("tenseFrame").textContent=info.frame;
   $("tenseQuestion").innerHTML="<strong lang='es'>"+esc(verb.inf)+"</strong> ("+esc(verb.en)+") · "+
-    esc(info.label)+" · <strong lang='es'>"+esc(p.label)+"</strong> → ?";
+    esc(info.label)+" → ?";
+  $("tenseWho").innerHTML="Who: <strong lang='es'>"+esc(p.label)+"</strong> ("+esc(p.en)+")";
+  $("tenseAnswerLabel").textContent="Your answer: the "+p.label+" form of "+verb.inf+" (just the verb form)";
   $("tenseDialectNote").innerHTML=state.dialect==="es-AR"?
     "<strong>Rioplatense note:</strong> you is <em>vos</em> — vos hablás, vos comés, vos vivís, vos sos, vos tenés. In the other tenses the vos form matches the tú form (vos hablaste, vos hablabas), so both are accepted here.":
     state.dialect==="es-ES"?
@@ -1491,9 +1494,21 @@ function checkTense(given){
     recordScore(100,{mode:"tenses",tense:tenseState.tense,item:verb.inf});
   }else{
     var near=similarity(expected,given);
-    el.innerHTML='<div class="score '+(near>=70?"ok":"low")+'">Not quite</div>'+
-      '<p class="feedback">You wrote “<span lang="es">'+esc(given)+'</span>”. The form is <strong lang="es">'+
-      esc(p.label)+" "+esc(expected)+'</strong>.'+accentFeedback(expected,given)+'</p>'+
+    var otherPerson=null;
+    persons().forEach(function(pp){
+      if(otherPerson||pp.index===p.index) return;
+      var f=(state.dialect==="es-AR"&&pp.index===1&&tenseState.tense==="present")?
+        VOS_PRESENT[verb.inf]:verb.forms[tenseState.tense][pp.index];
+      if(normalize(f)===normalize(given)) otherPerson={label:pp.label,form:f};
+    });
+    var wrongPersonNote=otherPerson?
+      ' Good Spanish, wrong person: that\u2019s the <strong lang="es">'+esc(otherPerson.label)+
+      '</strong> form (<strong lang="es">'+esc(otherPerson.form)+'</strong>). This one asked for <strong lang="es">'+
+      esc(p.label)+'</strong> ('+esc(p.en)+'): <strong lang="es">'+esc(expected)+'</strong>.':"";
+    el.innerHTML='<div class="score '+(near>=70||otherPerson?"ok":"low")+'">Not quite</div>'+
+      '<p class="feedback">You wrote “<span lang="es">'+esc(given)+'</span>”.'+wrongPersonNote+
+      (otherPerson?"":' The form is <strong lang="es">'+esc(p.label)+" "+esc(expected)+'</strong>.')+
+      accentFeedback(expected,given)+'</p>'+
       '<p class="feedback small-print">'+esc(TENSE_INFO[tenseState.tense].pattern)+" "+esc(verb.note)+"</p>";
     recordScore(near,{mode:"tenses",tense:tenseState.tense,item:verb.inf});
   }
