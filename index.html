@@ -143,6 +143,16 @@
     <p>Free Spanish practice for speaking, reading aloud, vocabulary, tenses, and writing your own sentences — in the Spanish of Mexico, Colombia, the Caribbean, the Río de la Plata, the U.S., or Spain. Not just Castilian.</p>
   </header>
 
+  <div class="card" id="signinCard" aria-label="Sign in to save progress" style="border:2px solid var(--teal)">
+    <h2 style="margin-top:0">Save your progress</h2>
+    <p class="sub" id="homeDriveStatus">You are not signed in, so progress saves only on this device. Sign in with Google and your progress, phrases, and weekly reports save to your own Google Drive automatically.</p>
+    <div class="row">
+      <button type="button" class="primary" id="homeDriveConnect" style="min-height:52px;font-size:1.05rem">Sign in with Google to save progress</button>
+      <button type="button" id="homeDriveSync" disabled>Sync now</button>
+    </div>
+    <p class="small-print" id="homeDriveSaved" style="margin:10px 0 0"></p>
+  </div>
+
   <div class="card" aria-label="Dialect and progress">
     <div class="dialect-grid">
       <div>
@@ -175,7 +185,7 @@
       <div class="stat"><b id="statBest">—</b><span>best score</span></div>
       <div class="stat"><b id="statPhrases">0</b><span>my phrases saved</span></div>
     </div>
-    <p class="small-print" style="margin:12px 0 0">Progress and your phrases save on this device, and sync to your Google Drive once you connect it in the Progress tab. <button type="button" class="small ghost" id="resetProgress" style="min-height:44px">Reset progress</button></p>
+    <p class="small-print" style="margin:12px 0 0">Progress and your phrases save on this device, and sync to your Google Drive automatically once you sign in above. <button type="button" class="small ghost" id="resetProgress" style="min-height:44px">Reset progress</button></p>
   </div>
 
   <div class="note" id="micNote">
@@ -406,7 +416,7 @@
       <h2>Google Drive sync</h2>
       <p class="sub" id="driveStatus">Not connected yet. Connecting saves your progress and phrases to a “Habla Conmigo” folder in your own Google Drive, so they survive a new phone and follow you between devices. The app can only see files it creates — nothing else in your Drive.</p>
       <div class="row">
-        <button type="button" class="primary" id="driveConnect">Connect Google Drive</button>
+        <button type="button" class="primary" id="driveConnect">Sign in with Google to save progress</button>
         <button type="button" id="driveSync" disabled>Sync now</button>
         <button type="button" id="driveDisconnect" disabled>Disconnect</button>
       </div>
@@ -1637,11 +1647,48 @@ $("pgImport").addEventListener("change",function(){
 /* One-time setup: paste this app's Google OAuth web client ID here.
    Until then the Connect button explains the setup instead of failing. */
 var GOOGLE_CLIENT_ID = "598516995737-9cnub50m1lsepvk9q1oqvu72n3le8vgv.apps.googleusercontent.com";
-var drive={connected:false,token:null,email:null,folderId:storeGet("sp_drive_folder",null),dirty:false,syncing:false};
+var drive={connected:false,token:null,email:null,folderId:storeGet("sp_drive_folder",null),dirty:false,syncing:false,lastSaved:storeGet("sp_drive_last_saved",null),timer:null};
 function driveMessage(msg){
   var el=$("driveResult"); el.innerHTML='<p class="feedback">'+esc(msg)+"</p>"; el.classList.add("show");
 }
-function driveMarkDirty(){ drive.dirty=true; }
+function driveMarkDirty(){
+  drive.dirty=true;
+  if(drive.connected){
+    clearTimeout(drive.timer);
+    drive.timer=setTimeout(function(){ driveSyncNow(); },4000);
+  }
+}
+function savedLine(){
+  if(!drive.lastSaved) return "";
+  var d=new Date(drive.lastSaved);
+  return "Last saved to Google Drive: "+d.toLocaleDateString()+" at "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+".";
+}
+function renderDriveState(){
+  var home=$("homeDriveStatus"), prog=$("driveStatus"), saved=$("homeDriveSaved");
+  if(drive.connected){
+    var msg="Signed in"+(drive.email?" as "+drive.email:"")+". Progress and phrases save to the \u201cHabla Conmigo\u201d folder in your Google Drive automatically after each practice try.";
+    if(home) home.textContent=msg;
+    if(prog) prog.textContent=msg+" The app can only see files it creates \u2014 nothing else in your Drive.";
+    if(saved) saved.textContent=savedLine();
+    $("homeDriveConnect").textContent="Signed in with Google \u2713";
+    $("homeDriveConnect").disabled=true;
+    $("driveConnect").textContent="Signed in with Google \u2713";
+    $("driveConnect").disabled=true;
+    $("homeDriveSync").disabled=false;
+    $("driveSync").disabled=false;
+    $("driveDisconnect").disabled=false;
+  }else{
+    if(home) home.textContent="You are not signed in, so progress saves only on this device. Sign in with Google and your progress, phrases, and weekly reports save to your own Google Drive automatically.";
+    if(saved) saved.textContent="";
+    $("homeDriveConnect").textContent="Sign in with Google to save progress";
+    $("homeDriveConnect").disabled=false;
+    $("driveConnect").textContent="Sign in with Google to save progress";
+    $("driveConnect").disabled=false;
+    $("homeDriveSync").disabled=true;
+    $("driveSync").disabled=true;
+    $("driveDisconnect").disabled=true;
+  }
+}
 function loadGsi(){
   return new Promise(function(resolve,reject){
     if(window.google&&google.accounts&&google.accounts.oauth2) return resolve();
@@ -1717,11 +1764,11 @@ function driveSyncNow(){
   return downloadFromDrive("habla-conmigo-progress.json")
   .then(function(text){ if(text){ try{ mergeBackup(JSON.parse(text)); }catch(e){} } })
   .then(function(){ return uploadToDrive("habla-conmigo-progress.json",JSON.stringify(backupData(),null,2),"application/json"); })
-  .then(function(){ drive.dirty=false; driveMessage("Synced to your Google Drive “Habla Conmigo” folder"+(drive.email?" ("+drive.email+")":"")+"."); })
+  .then(function(){ drive.dirty=false; drive.lastSaved=Date.now(); storeSet("sp_drive_last_saved",drive.lastSaved); renderDriveState(); driveMessage("Saved to your Google Drive \u201cHabla Conmigo\u201d folder"+(drive.email?" ("+drive.email+")":"")+". "+savedLine()); })
   .catch(function(e){ driveMessage("Sync did not finish: "+e.message+" Your progress is still safe on this device."); })
   .then(function(){ drive.syncing=false; });
 }
-$("driveConnect").addEventListener("click",function(){
+function connectDrive(){
   if(!GOOGLE_CLIENT_ID){
     driveMessage("Drive connect needs a one-time setup first: this app's Google sign-in ID has not been added yet. Tracking and reports work fully on this device meanwhile, and the backup download above keeps your data portable.");
     return;
@@ -1732,18 +1779,21 @@ $("driveConnect").addEventListener("click",function(){
       .then(function(r){return r.json();}).catch(function(){return {};});
   }).then(function(info){
     drive.email=info.email||null; drive.connected=true;
-    $("driveStatus").textContent="Connected"+(drive.email?" as "+drive.email:"")+". Progress and phrases sync to the “Habla Conmigo” folder in your Google Drive.";
-    $("driveSync").disabled=false; $("driveDisconnect").disabled=false;
+    renderDriveState();
     $("pgReportDrive").disabled=!lastReportHtml;
     return driveSyncNow();
-  }).catch(function(e){ driveMessage(e.message); });
-});
+  }).catch(function(e){ driveMessage(e.message); var h=$("homeDriveSaved"); if(h) h.textContent=e.message; });
+}
+$("driveConnect").addEventListener("click",connectDrive);
+$("homeDriveConnect").addEventListener("click",connectDrive);
 $("driveSync").addEventListener("click",driveSyncNow);
+$("homeDriveSync").addEventListener("click",driveSyncNow);
 $("driveDisconnect").addEventListener("click",function(){
   if(drive.token&&window.google&&google.accounts.oauth2) google.accounts.oauth2.revoke(drive.token,function(){});
   drive.connected=false; drive.token=null; drive.email=null;
   $("driveStatus").textContent="Disconnected. Your progress stays on this device, and the copy already in your Drive stays yours.";
-  $("driveSync").disabled=true; $("driveDisconnect").disabled=true; $("pgReportDrive").disabled=true;
+  renderDriveState();
+  $("pgReportDrive").disabled=true;
 });
 $("pgReportDrive").addEventListener("click",function(){
   if(!lastReportHtml) return;
@@ -1764,6 +1814,7 @@ $("pgReportDrive").addEventListener("click",function(){
 /* ============ init ============ */
 renderStats();
 renderProgress();
+renderDriveState();
 renderSuggestions();
 renderWrite();
 renderDialect(); /* renders speak, read, vocab, tenses, my phrases for the dialect */
